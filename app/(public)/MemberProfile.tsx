@@ -1,5 +1,6 @@
 import { MemberInsights } from "@/components/MemberInsights";
 import { PageHeader } from "@/components/PageHeader";
+import { Content } from "@/components/ui";
 import { tierLabel } from "@/components/TierBadge";
 import { legacyScores, playedGames } from "@/lib/db/memberRecord";
 import type { MemberWithStats } from "@/lib/db/members";
@@ -10,13 +11,11 @@ import { memberInsights } from "@/lib/insights";
 export async function MemberProfile({
   member,
   members,
-  title,
   back,
   backLabel,
 }: {
   member: MemberWithStats;
   members: MemberWithStats[];
-  title: string;
   back?: string;
   backLabel?: string;
 }) {
@@ -26,11 +25,12 @@ export async function MemberProfile({
   return (
     <>
       <PageHeader
-        eyebrow={`${member.name} · ${tierLabel(member.tier)} · ${member.games}게임`}
-        title={title}
+        eyebrow={`${tierLabel(member.tier)} · ${member.games}게임`}
+        title={member.name}
         back={back}
         backLabel={backLabel}
       />
+      <Content gap="gap-10">
       <MemberInsights
         avg={member.avg}
         games={member.games}
@@ -43,6 +43,7 @@ export async function MemberProfile({
         nameOf={(m) => byId.get(m)?.name ?? "?"}
         tierOf={(m) => byId.get(m)?.tier ?? null}
       />
+      </Content>
     </>
   );
 }

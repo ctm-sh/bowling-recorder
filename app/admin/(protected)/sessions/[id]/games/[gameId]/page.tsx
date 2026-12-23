@@ -2,10 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/ActionButton";
 import { BottomBar, StepBar } from "@/components/Flow";
-import { ChargeList, Duels, ScoreTiles, Scoreboard } from "@/components/GameResult";
+import { ChargeList, Duels, Scoreboard } from "@/components/GameResult";
 import { Icon } from "@/components/Icon";
-import { NavBar } from "@/components/PageHeader";
-import { primaryButton, SectionTitle, whiteButton } from "@/components/ui";
+import { PageHeader } from "@/components/PageHeader";
+import { Content, primaryButton, secondaryButton, SectionTitle, textLink } from "@/components/ui";
 import { listMembers } from "@/lib/db/members";
 import { getSessionResults } from "@/lib/db/results";
 import { getSession } from "@/lib/db/sessions";
@@ -29,57 +29,56 @@ export default async function GameResultPage({ params }: PageProps<"/admin/sessi
   const next = !closed && isLast && result.complete;
 
   return (
-    <div className="screen-dark min-h-dvh bg-black text-white">
-      <NavBar
-        dark
+    <>
+      <PageHeader
         title={`${result.game.game_no}게임 결과`}
         back={`/admin/sessions/${id}/games/${gameId}/scores`}
         backLabel={result.complete ? "점수 수정" : "점수 입력"}
-        backText
-        right={
-          <Link href={`/admin/sessions/${id}`} className="flex min-h-11 items-center text-[17px] text-dark-link">
+        topRight={
+          <Link href={`/admin/sessions/${id}`} className={textLink}>
             정모
           </Link>
         }
+        steps={<StepBar current="결과" />}
       />
-      <StepBar current="결과" dark />
 
-      {result.complete ? (
-        <ScoreTiles ranked={result.ranked} complete />
-      ) : (
-        <Scoreboard ranked={result.ranked} puppets={puppets} complete={false} missing={result.missing} />
-      )}
+      <Content>
+        <Scoreboard
+          ranked={result.ranked}
+          puppets={puppets}
+          complete={result.complete}
+          missing={result.missing}
+        />
 
-      {result.complete && (
-        <>
-          <SectionTitle dark note={`총 ${formatAmount(total)}원 · ${result.charges.length}명분`}>
-            이번 게임 정산
-          </SectionTitle>
-          <ChargeList ranked={result.ranked} charges={result.charges} nameOf={nameOf} />
-        </>
-      )}
+        {result.complete && (
+          <section>
+            <SectionTitle note={`총 ${formatAmount(total)}원 · ${result.charges.length}명분`}>이번 게임 정산</SectionTitle>
+            <ChargeList ranked={result.ranked} charges={result.charges} nameOf={nameOf} />
+          </section>
+        )}
 
-      <SectionTitle dark note="같은 줄끼리 · 점수+받은 핸디">
-        상대 대결
-      </SectionTitle>
-      <Duels ranked={result.ranked} puppets={puppets} nameOf={nameOf} scored={result.scores} />
+        <section>
+          <SectionTitle note="같은 줄끼리 · 점수+받은 핸디">상대 대결</SectionTitle>
+          <Duels ranked={result.ranked} puppets={puppets} nameOf={nameOf} scored={result.scores} />
+        </section>
+      </Content>
 
-      <BottomBar dark>
+      <BottomBar>
         {next && (
           <>
-            <div className="grid grid-cols-2 gap-2.5">
-              <Link href={`/admin/sessions/${id}/games/new?from=${gameId}`} className={primaryButton}>
-                <Icon name="repeat" size={18} strokeWidth={2} />팀 그대로
+            <div className="grid grid-cols-2 gap-2">
+              <Link href={`/admin/sessions/${id}/games/new?from=${gameId}`} className={secondaryButton}>
+                <Icon name="repeat" />팀 그대로
               </Link>
-              <Link href={`/admin/sessions/${id}/games/new`} className={whiteButton}>
-                <Icon name="shuffle" size={18} strokeWidth={2} />
+              <Link href={`/admin/sessions/${id}/games/new`} className={secondaryButton}>
+                <Icon name="shuffle" />
                 새로 섞기
               </Link>
             </div>
             <ActionButton
               action={closeSession.bind(null, id)}
               confirm="한 번 더 누르면 정모를 마감해요"
-              className="flex min-h-9 w-full items-center justify-center text-[15px] text-dark-link"
+              className={primaryButton}
             >
               정모 마감하고 정산하기
             </ActionButton>
@@ -101,6 +100,6 @@ export default async function GameResultPage({ params }: PageProps<"/admin/sessi
           </Link>
         )}
       </BottomBar>
-    </div>
+    </>
   );
 }

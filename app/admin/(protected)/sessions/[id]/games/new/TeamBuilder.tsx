@@ -15,11 +15,26 @@ import {
 } from "@dnd-kit/core";
 import Link from "next/link";
 import { useMemo, useState, useTransition, type ReactNode } from "react";
-import { BottomBar } from "@/components/Flow";
+import { BottomBar, StepBar } from "@/components/Flow";
 import { Icon } from "@/components/Icon";
+import { PageHeader } from "@/components/PageHeader";
 import { TeamBadge, teamLetter, teamName } from "@/components/TeamBadge";
 import { tierLabel } from "@/components/TierBadge";
-import { chip, GroupLabel, primaryButton, secondaryButton, Segmented } from "@/components/ui";
+import {
+  chip,
+  Content,
+  Field,
+  List,
+  Notice,
+  numberInput,
+  primaryButton,
+  SearchField,
+  secondaryButton,
+  SectionTitle,
+  Segmented,
+  textInput,
+  textLink,
+} from "@/components/ui";
 import {
   assignGroupsInOrder,
   assignRandom,
@@ -77,6 +92,7 @@ function orderFrom(slots: Slot[], everyone: Player[]) {
 }
 
 export function TeamBuilder({
+  gameNo,
   sessionId,
   handicapTable,
   initial,
@@ -84,6 +100,7 @@ export function TeamBuilder({
   people: attendees,
   addable,
 }: {
+  gameNo: number;
   sessionId: string;
   /** "이전 팀 그대로"로 불러올 직전 게임 */
   previousGameId?: string;
@@ -355,343 +372,331 @@ export function TeamBuilder({
     valid ? t.memberSlots.find((s) => s.groupNo === row + 1) : t.memberSlots[row];
   const receiving = teams.filter((t) => t.netDefault > 0 || t.override !== undefined);
   const adjustedTeams = teams.filter((t) => t.override !== undefined && Number(t.override) !== t.netDefault);
-  const grid = { gridTemplateColumns: `28px repeat(${teamCount}, minmax(72px, 1fr))` };
+  const grid = { gridTemplateColumns: `repeat(${teamCount}, minmax(112px, 1fr))` };
   const notAdded = addable.filter((p) => !byId.has(p.id));
   const searchTerm = addQuery.trim();
   const addMatches = searchTerm ? notAdded.filter((p) => matchesName(p.name, searchTerm)) : [];
 
   return (
     <div>
-      {copiedFrom && (
-        <p className="mx-5 mt-4 rounded-xl bg-accent-soft px-4 py-3 text-sm text-accent">
-          {copiedFrom}게임 팀을 그대로 불러왔어요. 확인하고 확정하세요.
-        </p>
-      )}
-
-      {/* 참여자 */}
-      <section className="flex flex-col gap-2 px-5 pt-5">
-        <div className="flex items-center justify-between">
-          <GroupLabel>
-            참여 {participants.length}명{excluded.size > 0 && ` · 쉬는 사람 ${excluded.size}명`}
-          </GroupLabel>
-          <button onClick={() => setEditPeople(!editPeople)} className="min-h-11 px-1 text-[15px] text-link">
+      <PageHeader
+        back={`/admin/sessions/${sessionId}`}
+        backLabel="정모"
+        steps={<StepBar current="팀 구성" />}
+        title={`${gameNo}게임 팀 구성`}
+        sub={`참여 ${participants.length}명${excluded.size > 0 ? ` · 쉬는 사람 ${excluded.size}명` : ""}`}
+        action={
+          <button onClick={() => setEditPeople(!editPeople)} aria-expanded={editPeople} className={textLink}>
             {editPeople ? "닫기" : "참여자 변경"}
           </button>
-        </div>
-        {editPeople && (
-          <ul className="flex flex-wrap gap-2">
-            {people.map((p) => {
-              const on = !excluded.has(p.id);
-              return (
-                <li key={p.id}>
-                  <button
-                    onClick={() => toggleParticipant(p.id)}
-                    aria-pressed={on}
-                    className={on ? chip(true) : `${chip(false)} text-muted line-through`}
-                  >
-                    {p.name}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {editPeople && notAdded.length > 0 && (
-          <>
-            <label htmlFor="add-member-search" className="sr-only">
-              추가할 회원 검색
-            </label>
-            <div className="mt-2 flex h-11 items-center gap-2 rounded-[11px] bg-fill px-3.5 focus-within:ring-2 focus-within:ring-accent">
-              <Icon name="search" size={16} strokeWidth={2} className="text-muted" />
-              <input
-                id="add-member-search"
-                type="search"
-                value={addQuery}
-                onChange={(e) => setAddQuery(e.target.value)}
-                placeholder="이름으로 회원 추가 (초성도 돼요)"
-                className="min-w-0 flex-1 bg-transparent text-[17px] text-foreground outline-none placeholder:text-muted"
-              />
-            </div>
-            {searchTerm &&
-              (addMatches.length > 0 ? (
-                // 이름을 눌러도 검색창 포커스가 유지되어 키보드가 내려가지 않게 한다
-                <ul onPointerDown={(e) => e.preventDefault()} className="flex flex-wrap gap-2">
-                  {addMatches.map((p) => (
-                    <li key={p.id}>
-                      <button onClick={() => addParticipant(p)} aria-label={`${p.name} 추가`} className={chip(false)}>
-                        <Icon name="plus" size={14} strokeWidth={2} />
-                        {p.name}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="px-1 text-sm text-muted">추가할 수 있는 회원 중 “{searchTerm}” 이름이 없어요.</p>
-              ))}
-          </>
-        )}
-      </section>
-
-      {/* 팀 형태 */}
-      <section className="flex flex-col gap-2 pt-4">
-        <GroupLabel className="px-6">형태 · {participants.length}명</GroupLabel>
-        <div className="scrollbar-none flex gap-2 overflow-x-auto px-5 pb-1">
-          {formations(participants.length).map((f) => {
-            const on = teamCount === f.teams;
-            return (
-              <button key={f.teams} onClick={() => changeTeamCount(f.teams)} aria-pressed={on} className={chip(on)}>
-                {f.teams === participants.length ? "개인전" : f.sizes.join(" · ")}
-                {f.teams === defaultTeamCount(participants.length) && (
-                  <span className={`text-[11px] ${on ? "text-dark-muted" : "text-muted"}`}>추천</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 구성 방식 */}
-      <Segmented
-        label="배정 방식"
-        value={mode}
-        onSelect={(m) => changeMode(m as "random" | "manual")}
-        options={[
-          { key: "random", label: "랜덤 배정" },
-          { key: "manual", label: "직접 구성" },
-        ]}
-        className="mx-5 mt-4"
+        }
       />
-      <p className="px-6 pt-2 text-xs leading-normal text-muted">
-        {mode === "random"
-          ? "에버가 비슷한 사람끼리 상대가 돼요."
-          : "팀 글자를 눌러 배정하세요. 팀 안에서 같은 순번끼리 상대방이에요."}
-      </p>
 
-      {/* 직접 구성: 배정 목록 */}
-      {mode === "manual" && (
-        <ul className="mx-5 mt-3 overflow-hidden rounded-2xl bg-surface">
-          {participants
-            .map((p) => byId.get(p.id)!)
-            .map((p) => (
-              <li
-                key={p.id}
-                className="flex min-h-[52px] items-center gap-2 border-b border-separator px-4 last:border-b-0"
-              >
-                <span className="min-w-0 flex-1 truncate text-base">{p.name}</span>
-                <span className="text-[13px] text-muted">{tierLabel(p.tier)}</span>
-                <div className="flex gap-1">
-                  {Array.from({ length: teamCount }, (_, i) => i + 1).map((t) => (
+      <Content>
+        {copiedFrom && <Notice>{copiedFrom}게임 팀을 그대로 불러왔어요. 확인하고 확정하세요.</Notice>}
+
+        {/* 참여자 */}
+        {editPeople && (
+          <section className="flex flex-col gap-3">
+            <ul className="flex flex-wrap gap-2">
+              {people.map((p) => {
+                const on = !excluded.has(p.id);
+                return (
+                  <li key={p.id}>
                     <button
-                      key={t}
-                      onClick={() => assignManual(p.id, t)}
-                      aria-pressed={manual[p.id] === t}
-                      aria-label={`${p.name} ${teamName(t)}`}
-                      className={`size-11 rounded-full text-[15px] font-semibold ${
-                        manual[p.id] === t ? "bg-foreground text-white" : "border border-edge"
-                      }`}
+                      onClick={() => toggleParticipant(p.id)}
+                      aria-pressed={on}
+                      className={`${chip(on)} ${on ? "" : "line-through"}`}
                     >
-                      {teamLetter(t)}
+                      {p.name}
                     </button>
-                  ))}
-                </div>
-              </li>
-            ))}
-        </ul>
-      )}
-
-      {/* 대진표 */}
-      <div className="flex items-baseline justify-between px-5 pt-5 pb-2">
-        <h2 className="text-xl font-bold">대진표</h2>
-        {valid ? (
-          <button
-            onClick={() => setEditHandicaps(!editHandicaps)}
-            aria-pressed={editHandicaps}
-            className="flex min-h-11 items-center gap-1 text-[15px] text-link"
-          >
-            {editHandicaps ? (
-              "수정 완료"
-            ) : (
+                  </li>
+                );
+              })}
+            </ul>
+            {notAdded.length > 0 && (
               <>
-                <Icon name="pencil" size={14} strokeWidth={2} />
-                개인 핸디 수정
+                <SearchField
+                  id="add-member-search"
+                  label="추가할 회원 검색"
+                  value={addQuery}
+                  onChange={(e) => setAddQuery(e.target.value)}
+                  placeholder="이름으로 회원 추가 (초성도 돼요)"
+                />
+                {searchTerm &&
+                  (addMatches.length > 0 ? (
+                    // 이름을 눌러도 검색창 포커스가 유지되어 키보드가 내려가지 않게 한다
+                    <ul onPointerDown={(e) => e.preventDefault()} className="flex flex-wrap gap-2">
+                      {addMatches.map((p) => (
+                        <li key={p.id}>
+                          <button onClick={() => addParticipant(p)} aria-label={`${p.name} 추가`} className={chip(false)}>
+                            <Icon name="plus" size={16} />
+                            {p.name}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="type-support text-muted">
+                      추가할 수 있는 회원 중 “{searchTerm}” 이름이 없어요.
+                    </p>
+                  ))}
               </>
             )}
-          </button>
-        ) : (
-          <span className="text-xs text-muted">가로 한 줄 = 서로의 상대</span>
+          </section>
         )}
-      </div>
 
-      <DndContext
-        id="team-builder"
-        sensors={sensors}
-        onDragStart={onDragStart}
-        onDragEnd={onDragEnd}
-        onDragCancel={() => setDragging(null)}
-      >
-        <div className="scrollbar-none mx-5 overflow-x-auto rounded-2xl bg-surface">
-          <div className="min-w-fit">
-            <div className="grid gap-1.5 border-b border-separator px-3 pt-3 pb-2" style={grid}>
-              <span />
-              {teams.map((t) => (
-                <DropZone key={t.teamNo} id={`t:${t.teamNo}`} enabled={mode === "manual"}>
-                  <span className="flex items-center gap-1.5 text-sm font-semibold">
-                    <TeamBadge teamNo={t.teamNo} />
-                    {t.memberSlots.length}명
-                  </span>
-                </DropZone>
-              ))}
-            </div>
+        {/* 팀 형태 */}
+        <section className="flex flex-col gap-2">
+          <SectionTitle>형태</SectionTitle>
+          <div className="scrollbar-none -mx-5 flex gap-2 overflow-x-auto px-5">
+            {formations(participants.length).map((f) => {
+              const on = teamCount === f.teams;
+              return (
+                <button key={f.teams} onClick={() => changeTeamCount(f.teams)} aria-pressed={on} className={chip(on)}>
+                  {f.teams === participants.length ? "개인전" : f.sizes.join(" · ")}
+                  {f.teams === defaultTeamCount(participants.length) && <span className="font-normal">추천</span>}
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
-            {Array.from({ length: rowCount }, (_, row) => (
-              <div key={row} className="grid items-stretch gap-1.5 border-b border-separator px-3 py-2" style={grid}>
-                <span className="flex items-center text-xs text-muted">{row + 1}</span>
-                {teams.map((t) => {
-                  const s = cellAt(t, row);
-                  if (s) {
-                    const p = byId.get(s.memberId)!;
-                    const h = personal.get(s.memberId) ?? 0;
-                    const base = given.get(s.memberId) ?? 0;
-                    return (
-                      <DragCell key={s.memberId} id={s.memberId} dragging={dragging} disabled={editHandicaps}>
-                        <span className="truncate text-[15px] font-semibold">{p.name}</span>
-                        {editHandicaps ? (
-                          <HandicapInput
-                            label={`${p.name} 핸디`}
-                            value={memberEdits[s.memberId] ?? String(base)}
-                            base={base}
-                            current={h}
-                            onChange={(v) => editMember(s.memberId, v)}
-                          />
-                        ) : (
-                          <span className={`truncate text-[11px] ${h > 0 ? "text-accent" : "text-muted"}`}>
-                            {tierLabel(p.tier)} · {valid ? (h > 0 ? `+${h}` : 0) : "—"}
-                            {valid && h !== base && ` (기본 ${base})`}
-                          </span>
-                        )}
-                      </DragCell>
-                    );
-                  }
-                  // 인원이 적은 팀의 마지막 묶음 = 꼭두각시
-                  if (valid && row + 1 === puppetGroup && t.fillDefault !== null) {
-                    return (
-                      <div
-                        key={`p${t.teamNo}`}
-                        className="flex min-h-[52px] flex-col justify-center gap-px rounded-[10px] border border-separator px-2 py-1.5 text-muted"
-                      >
-                        <span className="text-[15px] font-semibold">{PUPPET}</span>
-                        <span className="text-[11px]">{fillOf(t.teamNo)}점</span>
-                      </div>
-                    );
-                  }
-                  return (
-                    <DropZone key={`e${t.teamNo}`} id={`t:${t.teamNo}:${row}`} enabled={mode === "manual"}>
-                      <div className="min-h-[52px] rounded-[10px] border border-dashed border-separator" />
+        {/* 구성 방식 */}
+        <section className="flex flex-col gap-3">
+          <Segmented
+            label="배정 방식"
+            value={mode}
+            onSelect={(m) => changeMode(m as "random" | "manual")}
+            options={[
+              { key: "random", label: "랜덤 배정" },
+              { key: "manual", label: "직접 구성" },
+            ]}
+          />
+          <p className="type-support text-muted">
+            {mode === "random"
+              ? "에버가 비슷한 사람끼리 상대가 돼요."
+              : "팀 글자를 눌러 배정하세요. 팀 안에서 같은 순번끼리 상대방이에요."}
+          </p>
+
+          {/* 직접 구성: 배정 목록 */}
+          {mode === "manual" && (
+            <List as="ul">
+              {participants
+                .map((p) => byId.get(p.id)!)
+                .map((p) => (
+                  <li key={p.id} className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 py-2">
+                    <span className="flex min-w-24 flex-1 flex-col">
+                      <span className="type-strong truncate">{p.name}</span>
+                      <span className="type-support text-muted">{tierLabel(p.tier)}</span>
+                    </span>
+                    <span className="flex flex-wrap justify-end gap-1">
+                      {Array.from({ length: teamCount }, (_, i) => i + 1).map((t) => (
+                        <button
+                          key={t}
+                          onClick={() => assignManual(p.id, t)}
+                          aria-pressed={manual[p.id] === t}
+                          aria-label={`${p.name} ${teamName(t)}`}
+                          className={`num-small size-11 rounded-control ${
+                            manual[p.id] === t ? "bg-accent text-white" : "border border-edge"
+                          }`}
+                        >
+                          {teamLetter(t)}
+                        </button>
+                      ))}
+                    </span>
+                  </li>
+                ))}
+            </List>
+          )}
+        </section>
+
+        {/* 대진표 */}
+        <section className="flex flex-col gap-3">
+          <SectionTitle
+            note={
+              valid ? (
+                <button
+                  onClick={() => setEditHandicaps(!editHandicaps)}
+                  aria-pressed={editHandicaps}
+                  className="type-support-strong -my-3 inline-flex min-h-11 items-center gap-1 text-foreground"
+                >
+                  {editHandicaps ? "수정 완료" : "개인 핸디 수정"}
+                </button>
+              ) : (
+                "가로 한 줄 = 서로의 상대"
+              )
+            }
+          >
+            대진표
+          </SectionTitle>
+
+          <DndContext
+            id="team-builder"
+            sensors={sensors}
+            onDragStart={onDragStart}
+            onDragEnd={onDragEnd}
+            onDragCancel={() => setDragging(null)}
+          >
+            <div className="scrollbar-none -mx-5 overflow-x-auto px-5 py-0.5">
+              <div className="flex min-w-fit flex-col gap-2">
+                <div className="grid gap-2" style={grid}>
+                  {teams.map((t) => (
+                    <DropZone key={t.teamNo} id={`t:${t.teamNo}`} enabled={mode === "manual"}>
+                      <span className="type-support flex items-center gap-2 text-muted">
+                        <TeamBadge teamNo={t.teamNo} />
+                        {t.memberSlots.length}명
+                      </span>
                     </DropZone>
-                  );
-                })}
+                  ))}
+                </div>
+
+                {Array.from({ length: rowCount }, (_, row) => (
+                  <div key={row} className="grid items-stretch gap-2" style={grid}>
+                    {teams.map((t) => {
+                      const s = cellAt(t, row);
+                      if (s) {
+                        const p = byId.get(s.memberId)!;
+                        const h = personal.get(s.memberId) ?? 0;
+                        const base = given.get(s.memberId) ?? 0;
+                        return (
+                          <DragCell key={s.memberId} id={s.memberId} dragging={dragging} disabled={editHandicaps}>
+                            <span className="type-strong truncate">{p.name}</span>
+                            {editHandicaps ? (
+                              <HandicapInput
+                                label={`${p.name} 핸디`}
+                                value={memberEdits[s.memberId] ?? String(base)}
+                                base={base}
+                                current={h}
+                                onChange={(v) => editMember(s.memberId, v)}
+                              />
+                            ) : (
+                              <span className="type-support text-muted">
+                                {tierLabel(p.tier)}
+                                {valid && ` · 핸디 ${h > 0 ? `+${h}` : 0}`}
+                                {valid && h !== base && ` (기본 ${base})`}
+                              </span>
+                            )}
+                          </DragCell>
+                        );
+                      }
+                      // 인원이 적은 팀의 마지막 묶음 = 꼭두각시
+                      if (valid && row + 1 === puppetGroup && t.fillDefault !== null) {
+                        return (
+                          <div
+                            key={`p${t.teamNo}`}
+                            className="flex min-h-[70px] flex-col justify-center rounded-inner bg-fill px-3 py-2 text-muted"
+                          >
+                            <span className="type-strong">{PUPPET}</span>
+                            <span className="type-support">{fillOf(t.teamNo)}점</span>
+                          </div>
+                        );
+                      }
+                      return (
+                        <DropZone key={`e${t.teamNo}`} id={`t:${t.teamNo}:${row}`} enabled={mode === "manual"}>
+                          <div className="min-h-[70px] rounded-inner border border-dashed border-edge" />
+                        </DropZone>
+                      );
+                    })}
+                  </div>
+                ))}
+                {rowCount === 0 && <p className="type-body py-5 text-muted">아직 아무도 배정되지 않았어요.</p>}
+
+                {valid && (
+                  <div className="grid gap-2 pt-2" style={grid}>
+                    {teams.map((t) => {
+                      const receives = receiving.includes(t);
+                      return (
+                        <Field
+                          key={t.teamNo}
+                          label={`${teamName(t.teamNo)} 핸디`}
+                          htmlFor={`team-handicap-${t.teamNo}`}
+                          unit="점"
+                        >
+                          <input
+                            id={`team-handicap-${t.teamNo}`}
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            // 받을 핸디가 없는 팀은 0으로 고정
+                            disabled={!receives}
+                            value={receives ? t.net : "0"}
+                            onChange={(e) => setOverride(t.teamNo, e.target.value)}
+                            onFocus={(e) => e.target.select()}
+                            className={`${textInput} disabled:border-transparent disabled:bg-fill disabled:text-muted`}
+                          />
+                        </Field>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+            <DragOverlay dropAnimation={null}>
+              {dragging && (
+                <div className="flex min-h-[70px] flex-col justify-center rounded-inner bg-surface px-3 py-2 shadow-lg ring-2 ring-accent">
+                  <span className="type-strong">{byId.get(dragging)!.name}</span>
+                  <span className="type-support text-muted">{tierLabel(byId.get(dragging)!.tier)}</span>
+                </div>
+              )}
+            </DragOverlay>
+          </DndContext>
+
+          <p className="type-support text-muted">
+            이름을 길게 눌러 다른 칸으로 옮길 수 있어요. 같은 팀 안에서 순서를 바꾸면 상대가 바뀌어요. 핸디는 같은 줄
+            상대와 비교해 받는 값이에요.
+            {adjustedTeams.length > 0 &&
+              ` 합의 조정: ${adjustedTeams.map((t) => `${teamName(t.teamNo)} 기본 ${t.netDefault}`).join(", ")}.`}
+          </p>
+
+          {/* 꼭두각시 점수 */}
+          {teams
+            .filter((t) => t.fillDefault !== null)
+            .map((t) => (
+              <div key={t.teamNo} className="flex items-center gap-3 border-b border-separator py-3">
+                <label htmlFor={`puppet-${t.teamNo}`} className="flex min-w-0 flex-1 flex-col">
+                  <span className="type-strong">{teamName(t.teamNo)} 꼭두각시 점수</span>
+                  <span className="type-support text-muted">
+                    {puppetSources.join(" · ")} 평균 {t.fillDefault}
+                    {fillOf(t.teamNo) !== t.fillDefault ? " · 합의로 수정함" : " · 합의로 수정"}
+                  </span>
+                </label>
+                <input
+                  id={`puppet-${t.teamNo}`}
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={300}
+                  value={fillEdits[t.teamNo] ?? String(t.fillDefault)}
+                  onChange={(e) => editFill(t.teamNo, e.target.value)}
+                  onFocus={(e) => e.target.select()}
+                  className={numberInput}
+                />
               </div>
             ))}
-            {rowCount === 0 && <p className="px-4 py-5 text-[15px] text-muted">아직 아무도 배정되지 않았어요.</p>}
+        </section>
 
-            {valid && (
-              <div className="grid items-center gap-1.5 bg-background p-3" style={grid}>
-                <span className="text-[11px] leading-tight text-muted">
-                  팀<br />
-                  핸디
-                </span>
-                {teams.map((t) => {
-                  const receives = receiving.includes(t);
-                  return receives ? (
-                    <label key={t.teamNo} className="flex min-h-11 items-center">
-                      <span className="sr-only">{teamName(t.teamNo)} 핸디 합의 조정</span>
-                      <Icon name="pencil" size={14} strokeWidth={2} className="mr-1 text-accent" />
-                      <span className="text-xl font-bold">+</span>
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        min={0}
-                        value={t.net}
-                        onChange={(e) => setOverride(t.teamNo, e.target.value)}
-                        onFocus={(e) => e.target.select()}
-                        className="w-full min-w-0 bg-transparent text-xl font-bold outline-none focus:text-accent"
-                      />
-                    </label>
-                  ) : (
-                    <span key={t.teamNo} className="text-xl font-bold text-muted">
-                      0
-                    </span>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-        <DragOverlay dropAnimation={null}>
-          {dragging && (
-            <div className="flex min-h-[52px] flex-col justify-center rounded-[10px] bg-surface px-3 py-1.5 shadow-lg ring-2 ring-accent">
-              <span className="text-[15px] font-semibold">{byId.get(dragging)!.name}</span>
-              <span className="text-[11px] text-muted">{tierLabel(byId.get(dragging)!.tier)}</span>
-            </div>
-          )}
-        </DragOverlay>
-      </DndContext>
-
-      <p className="mx-6 mt-2 text-xs leading-normal text-muted">
-        이름을 길게 눌러 다른 칸으로 옮길 수 있어요. 같은 팀 안에서 순서를 바꾸면 상대가 바뀌어요. 핸디는 같은 줄 상대와
-        비교해 받는 값이에요.
-        {adjustedTeams.length > 0 &&
-          ` 합의 조정: ${adjustedTeams.map((t) => `${teamName(t.teamNo)} 기본 ${t.netDefault}`).join(", ")}.`}
-      </p>
-
-      {/* 꼭두각시 점수 */}
-      {teams
-        .filter((t) => t.fillDefault !== null)
-        .map((t) => (
-          <div key={t.teamNo} className="mx-5 mt-4 flex items-center gap-3 rounded-2xl bg-surface px-4 py-3.5">
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <label htmlFor={`puppet-${t.teamNo}`} className="text-[15px] font-semibold">
-                {teamName(t.teamNo)} 꼭두각시 점수
-              </label>
-              <span className="text-xs text-muted">
-                {puppetSources.join(" · ")} 평균 {t.fillDefault}
-                {fillOf(t.teamNo) !== t.fillDefault ? " · 합의로 수정함" : " · 합의로 수정"}
-              </span>
-            </div>
-            <input
-              id={`puppet-${t.teamNo}`}
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={300}
-              value={fillEdits[t.teamNo] ?? String(t.fillDefault)}
-              onChange={(e) => editFill(t.teamNo, e.target.value)}
-              onFocus={(e) => e.target.select()}
-              className="h-11 w-[72px] rounded-[10px] border border-edge text-center text-xl font-bold outline-none focus:border-accent"
-            />
-          </div>
-        ))}
-
-      <div className="mx-5 mt-3 grid grid-cols-2 gap-2.5">
-        <button onClick={() => reshuffle()} disabled={pending || mode !== "random"} className={secondaryButton}>
-          <Icon name="shuffle" size={18} />
-          다시 섞기
-        </button>
-        {previousGameId && !copiedFrom ? (
-          <Link href={`/admin/sessions/${sessionId}/games/new?from=${previousGameId}`} className={secondaryButton}>
-            <Icon name="repeat" size={18} />
-            이전 팀 그대로
-          </Link>
-        ) : (
-          <button disabled className={secondaryButton}>
-            <Icon name="repeat" size={18} />
-            이전 팀 그대로
+        <div className="grid grid-cols-2 gap-2">
+          <button onClick={() => reshuffle()} disabled={pending || mode !== "random"} className={secondaryButton}>
+            <Icon name="shuffle" />
+            다시 섞기
           </button>
-        )}
-      </div>
+          {previousGameId && !copiedFrom ? (
+            <Link href={`/admin/sessions/${sessionId}/games/new?from=${previousGameId}`} className={secondaryButton}>
+              <Icon name="repeat" />
+              이전 팀 그대로
+            </Link>
+          ) : (
+            <button disabled className={secondaryButton}>
+              <Icon name="repeat" />
+              이전 팀 그대로
+            </button>
+          )}
+        </div>
+      </Content>
 
       <BottomBar>
-        {(error || problem) && <p className="text-center text-sm text-danger">{error ?? problem}</p>}
+        {(error || problem) && <p className="type-support text-center text-danger">{error ?? problem}</p>}
         <button onClick={confirm} disabled={pending || !!problem} className={primaryButton}>
           {pending ? "저장 중…" : "팀 확정하고 게임 시작"}
         </button>
@@ -704,7 +709,7 @@ export function TeamBuilder({
 function DropZone({ id, enabled, children }: { id: string; enabled: boolean; children: ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id, disabled: !enabled });
   return (
-    <div ref={setNodeRef} className={`rounded-[10px] ${isOver ? "ring-2 ring-accent" : ""}`}>
+    <div ref={setNodeRef} className={`rounded-inner ${isOver ? "ring-2 ring-accent" : ""}`}>
       {children}
     </div>
   );
@@ -734,9 +739,9 @@ function DragCell({
       }}
       {...drag.attributes}
       {...drag.listeners}
-      className={`flex min-h-[52px] min-w-0 touch-manipulation flex-col justify-center gap-px rounded-[10px] bg-background px-2 py-1.5 select-none [-webkit-touch-callout:none] ${
+      className={`flex min-h-[70px] min-w-0 touch-manipulation flex-col justify-center rounded-inner border border-edge px-3 py-2 select-none [-webkit-touch-callout:none] ${
         disabled ? "" : "cursor-grab"
-      } ${drag.isDragging ? "opacity-30" : ""} ${target ? "bg-accent-soft ring-2 ring-accent" : ""}`}
+      } ${drag.isDragging ? "opacity-30" : ""} ${target ? "bg-fill ring-2 ring-accent" : ""}`}
     >
       {children}
     </div>
@@ -759,7 +764,7 @@ function HandicapInput({
 }) {
   return (
     <span className="flex items-center gap-1">
-      <span className="text-[11px] font-semibold text-accent">+</span>
+      <span className="type-support text-muted">+</span>
       <input
         type="number"
         inputMode="numeric"
@@ -769,9 +774,9 @@ function HandicapInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onFocus={(e) => e.target.select()}
-        className="h-8 w-12 min-w-0 rounded-md border border-accent bg-surface text-center text-sm font-bold text-accent outline-none"
+        className="num-small h-9 w-14 min-w-0 rounded-inner border border-edge bg-surface text-center text-base outline-none focus:border-accent focus:ring-1 focus:ring-accent"
       />
-      {current !== base && <span className="text-[10px] text-muted">기본 {base}</span>}
+      {current !== base && <span className="type-support text-muted">기본 {base}</span>}
     </span>
   );
 }

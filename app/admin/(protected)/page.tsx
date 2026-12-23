@@ -1,8 +1,8 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { Icon, type IconName } from "@/components/Icon";
+import { Steps } from "@/components/Flow";
+import { Icon } from "@/components/Icon";
 import { PageHeader } from "@/components/PageHeader";
-import { GroupLabel, ListCard, Pill, primaryButton } from "@/components/ui";
+import { Content, List, ListRow, primaryButton, secondaryButton, SectionTitle, textLink } from "@/components/ui";
 import { listMembers } from "@/lib/db/members";
 import { listRankingMatches } from "@/lib/db/rankingMatches";
 import { getSessionResults } from "@/lib/db/results";
@@ -23,27 +23,21 @@ export default async function AdminHomePage() {
   const progress = await Promise.all(open.map((s) => getSessionResults(s.id, s.fee_per_game)));
 
   return (
-    <div className="pb-6">
+    <>
       <PageHeader
-        eyebrow={<Pill>운영진</Pill>}
+        eyebrow="운영진"
         title="홈"
         action={
-          <Link href="/home" className="flex min-h-11 items-center text-[15px] text-link">
+          <Link href="/home" className={textLink}>
             회원 화면 보기
           </Link>
         }
       />
 
-      <div className="flex flex-col gap-3 px-5 pt-4">
+      <Content gap="gap-10">
         {openMatches.map((m) => (
-          <section key={m.id} className="flex flex-col gap-4 rounded-[18px] bg-surface p-5">
-            <div className="flex flex-col gap-1">
-              <span className="text-[13px] font-semibold text-accent">진행 중</span>
-              <span className="text-[22px] font-bold tracking-[-0.4px]">{rankingMatchTitle(m.date)}</span>
-              <span className="text-sm text-muted">
-                {formatDateLong(m.date)} · {m.entryCount}명
-              </span>
-            </div>
+          <section key={m.id} className="flex flex-col gap-4">
+            <OpenTitle title={rankingMatchTitle(m.date)} sub={`${formatDateLong(m.date)} · ${m.entryCount}명`} />
             <Link href={`/admin/ranking-matches/${m.id}`} className={primaryButton}>
               랭킹전 이어하기
             </Link>
@@ -53,27 +47,19 @@ export default async function AdminHomePage() {
           const games = progress[i];
           const pending = games.find((g) => !g.complete);
           return (
-            <section key={s.id} className="flex flex-col gap-4 rounded-[18px] bg-surface p-5">
-              <div className="flex flex-col gap-1">
-                <span className="text-[13px] font-semibold text-accent">진행 중</span>
-                <span className="text-[22px] font-bold tracking-[-0.4px]">{formatDateLong(s.date)} 정모</span>
-                <span className="text-sm text-muted">
-                  {s.attendeeCount}명 참석 ·{" "}
-                  {pending ? `${pending.game.game_no}게임 점수 입력 대기` : `${games.length}게임 완료`}
-                </span>
-              </div>
+            <section key={s.id} className="flex flex-col gap-4">
+              <OpenTitle
+                title={`${formatDateLong(s.date)} 정모`}
+                sub={`${s.attendeeCount}명 참석 · ${
+                  pending ? `${pending.game.game_no}게임 점수 입력 대기` : `${games.length}게임 완료`
+                }`}
+              />
               {games.length > 0 && (
-                <div
-                  className="flex gap-1.5"
-                  aria-label={`진행 단계: ${games.map((g) => `${g.game.game_no}게임 ${g.complete ? "완료" : "진행 중"}`).join(", ")}`}
-                >
-                  {games.map((g) => (
-                    <div
-                      key={g.game.id}
-                      className={`h-1.5 flex-1 rounded-[3px] bg-accent ${g.complete ? "" : "opacity-40"}`}
-                    />
-                  ))}
-                </div>
+                <Steps
+                  label="게임 진행"
+                  steps={games.map((g) => `${g.game.game_no}게임`)}
+                  at={pending ? games.indexOf(pending) : games.length - 1}
+                />
               )}
               <Link
                 href={pending ? `/admin/sessions/${s.id}/games/${pending.game.id}/scores` : `/admin/sessions/${s.id}`}
@@ -85,70 +71,53 @@ export default async function AdminHomePage() {
           );
         })}
 
-        <div className="grid grid-cols-2 gap-3">
-          <StartCard href="/admin/sessions/new" icon="plus" title="새 정모 시작" />
-          <StartCard href="/admin/ranking-matches/new" icon="medal" title="새 랭킹전 시작" />
+        <div className="grid grid-cols-2 gap-2">
+          <Link href="/admin/sessions/new" className={secondaryButton}>
+            <Icon name="plus" />새 정모
+          </Link>
+          <Link href="/admin/ranking-matches/new" className={secondaryButton}>
+            <Icon name="medal" />새 랭킹전
+          </Link>
         </div>
 
         {candidates.length > 0 && (
-          <MenuCard
-            href="/admin/members"
-            icon={
-              <span className="flex size-10 items-center justify-center rounded-full bg-foreground text-[17px] font-bold text-white">
-                {candidates.length}
-              </span>
-            }
-            title="티어 심사 대기"
-            sub={[ups > 0 && `승급 후보 ${ups}명`, downs > 0 && `강등 후보 ${downs}명`].filter(Boolean).join(" · ")}
-          />
+          <List>
+            <ListRow
+              href="/admin/members"
+              title="티어 심사 대기"
+              sub={[ups > 0 && `승급 후보 ${ups}명`, downs > 0 && `강등 후보 ${downs}명`].filter(Boolean).join(" · ")}
+              value={candidates.length}
+            />
+          </List>
         )}
 
         {recentClosed.length > 0 && (
-          <>
-            <GroupLabel className="pt-2">최근 정모</GroupLabel>
-            <ListCard className="rounded-[18px]">
+          <section>
+            <SectionTitle>최근 정모</SectionTitle>
+            <List>
               {recentClosed.map((s) => (
-                <Link
+                <ListRow
                   key={s.id}
                   href={`/admin/sessions/${s.id}/settlement`}
-                  className="flex min-h-14 items-center gap-3 px-5"
-                >
-                  <span className="flex-1 text-base">{formatDateLong(s.date)}</span>
-                  <span className="text-[13px] text-muted">
-                    {s.attendeeCount}명 · {s.gameCount}게임
-                  </span>
-                  {/* TODO(디자인): 시안의 정모별 "시트 반영됨" 표시는 정모마다 기록하지 않아 넣지 않았다 */}
-                  <Icon name="chevronRight" size={16} strokeWidth={2.4} className="text-[#c7c7cc]" />
-                </Link>
+                  title={formatDateLong(s.date)}
+                  sub={`${s.attendeeCount}명 · ${s.gameCount}게임`}
+                />
               ))}
-            </ListCard>
-          </>
+            </List>
+          </section>
         )}
-      </div>
+      </Content>
+    </>
+  );
+}
+
+/** 진행 중인 정모·랭킹전 머리글 */
+function OpenTitle({ title, sub }: { title: string; sub: string }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="type-support-strong text-success">진행 중</span>
+      <h2 className="type-heading">{title}</h2>
+      <span className="type-support text-muted">{sub}</span>
     </div>
-  );
-}
-
-function StartCard({ href, icon, title }: { href: string; icon: IconName; title: string }) {
-  return (
-    <Link href={href} className="flex min-h-11 items-center gap-2 rounded-[18px] bg-surface p-3">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
-        <Icon name={icon} size={16} strokeWidth={2} />
-      </span>
-      <span className="text-sm font-semibold whitespace-nowrap">{title}</span>
-    </Link>
-  );
-}
-
-function MenuCard({ href, icon, title, sub }: { href: string; icon: ReactNode; title: string; sub: string }) {
-  return (
-    <Link href={href} className="flex min-h-11 items-center gap-3.5 rounded-[18px] bg-surface px-5 py-4">
-      {icon}
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-[17px] font-semibold">{title}</span>
-        <span className="text-[13px] text-muted">{sub}</span>
-      </span>
-      <Icon name="chevronRight" size={16} strokeWidth={2.4} className="text-[#c7c7cc]" />
-    </Link>
   );
 }

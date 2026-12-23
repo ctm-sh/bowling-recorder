@@ -1,4 +1,4 @@
-// 1.8px 선 굵기의 선형 아이콘 (시안 SVG 그대로). 장식용이라 기본으로 스크린 리더에서 숨긴다.
+// 1.5px 선 굵기의 선형 아이콘 (시안 SVG 그대로). 장식용이라 기본으로 스크린 리더에서 숨긴다.
 const PATHS = {
   home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" strokeLinejoin="round" />,
   results: (
@@ -70,16 +70,10 @@ const PATHS = {
   close: <path d="M6 6l12 12M18 6 6 18" />,
   swap: <path d="M4 8h13l-3-3M20 16H7l3 3" strokeLinejoin="round" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
   pencil: <path d="M4 20h4L19 9l-4-4L4 16z" strokeLinejoin="round" />,
   shuffle: <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" strokeLinejoin="round" />,
   repeat: <path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5" strokeLinejoin="round" />,
-  wallet: (
-    <>
-      <rect x="2" y="6" width="20" height="13" rx="2" />
-      <circle cx="12" cy="12.5" r="2.5" />
-      <path d="M6 9.5v.01M18 15.5v.01" />
-    </>
-  ),
   copy: (
     <>
       <rect x="8" y="8" width="13" height="13" rx="2" />
@@ -100,8 +94,8 @@ export type IconName = keyof typeof PATHS;
 
 export function Icon({
   name,
-  size = 24,
-  strokeWidth = 1.8,
+  size = 18,
+  strokeWidth = 1.5,
   className,
   label,
 }: {

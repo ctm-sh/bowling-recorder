@@ -36,7 +36,7 @@ export function ActionButton({
       <button onClick={onClick} disabled={pending} className={className}>
         {pending ? "처리 중…" : armed ? confirm : children}
       </button>
-      {error && <p className="mt-1 text-sm text-danger">{error}</p>}
+      {error && <p className="type-support mt-1 text-center text-danger">{error}</p>}
     </div>
   );
 }

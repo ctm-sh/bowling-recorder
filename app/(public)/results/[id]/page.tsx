@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
-import { ChargeSummary, Scoreboard, ScoreTable, TeamCards } from "@/components/GameResult";
+import { ChargeSummary, Scoreboard, ScoreTable } from "@/components/GameResult";
 import { Empty, PageHeader } from "@/components/PageHeader";
-import { Segmented, SectionTitle } from "@/components/ui";
+import { BigNumber, Content, List, ListRow, SectionTitle, Segmented } from "@/components/ui";
 import { listMembers } from "@/lib/db/members";
 import { getSessionResults } from "@/lib/db/results";
 import { getSession } from "@/lib/db/sessions";
@@ -42,56 +42,55 @@ export default async function SessionResultPage({ params, searchParams }: PagePr
   const me = meId ?? undefined;
 
   return (
-    <div className="screen-dark min-h-dvh bg-black pb-6 text-white">
+    <>
       <PageHeader
-        dark
         back="/results"
         backLabel="정모 목록"
-        topRight={<span className="text-xs text-dark-muted">조회 전용</span>}
+        eyebrow="조회 전용"
         title={`${formatDateLong(session.date).split(" (")[0]} 정모`}
         sub={`${attendeeIds.length}명 · ${results.length}게임 · 1인 1게임 ${formatAmount(session.fee_per_game)}원`}
       />
 
       {results.length === 0 ? (
-        <Empty dark>아직 게임이 없어요.</Empty>
+        <Empty>아직 게임이 없어요.</Empty>
       ) : (
-        <>
+        <Content>
           <Segmented
-            dark
             label="게임 선택"
             options={options}
             value={selected === "settle" ? "settle" : String(selected!.game.game_no)}
-            className="mx-5 mt-4"
           />
 
           {selected === "settle" ? (
-            <>
-              <p className="px-5 pt-4 text-[13px] text-dark-muted">
-                {session.closed_at ? "정모 마감 · " : "진행 중 · 점수가 다 들어온 게임만 · "}1/N은 100원 단위 올림
-              </p>
-              {totals.length === 0 ? (
-                <Empty dark>아직 정산할 게임이 없어요.</Empty>
-              ) : (
-                <div className="mx-5 mt-3 overflow-hidden rounded-2xl bg-dark-surface">
-                  {totals.map((t) => (
-                    <div
-                      key={t.memberId}
-                      className={`flex min-h-[52px] items-center gap-3 border-b border-dark-separator px-4 py-1.5 last:border-b-0 ${
-                        t.memberId === me ? "bg-dark-me" : ""
-                      }`}
-                    >
-                      <div className="flex min-w-0 flex-1 flex-col">
-                        <span className={`text-base ${t.memberId === me ? "font-bold" : "font-medium"}`}>
-                          {nameOf(t.memberId)}
-                        </span>
-                        <span className="truncate text-[11px] text-dark-muted">게임별 {perGame(t.memberId)}</span>
-                      </div>
-                      <span className="text-lg font-bold">{formatAmount(t.total)}원</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </>
+            totals.length === 0 ? (
+              <Empty>아직 정산할 게임이 없어요.</Empty>
+            ) : (
+              <>
+                <section className="flex flex-col gap-1">
+                  <span className="type-support text-muted">전체 정산 금액</span>
+                  <BigNumber value={formatAmount(totals.reduce((s, t) => s + t.total, 0))} />
+                  <span className="type-support text-muted">
+                    {session.closed_at ? "정모 마감 · " : "진행 중 · 점수가 다 들어온 게임만 · "}1/N은 100원 단위 올림
+                  </span>
+                </section>
+                <section>
+                  <SectionTitle note="원">낼 금액</SectionTitle>
+                  <List as="ul">
+                    {totals.map((t) => (
+                      <li key={t.memberId}>
+                        <ListRow
+                          title={nameOf(t.memberId)}
+                          me={t.memberId === me}
+                          sub={`게임별 ${perGame(t.memberId)}`}
+                          value={formatAmount(t.total)}
+                          dim={t.total === 0}
+                        />
+                      </li>
+                    ))}
+                  </List>
+                </section>
+              </>
+            )
           ) : (
             <>
               <Scoreboard
@@ -101,31 +100,29 @@ export default async function SessionResultPage({ params, searchParams }: PagePr
                 missing={selected!.missing}
               />
               {selected!.complete && (
-                <ChargeSummary
-                  ranked={selected!.ranked}
-                  charges={selected!.charges}
-                  nameOf={nameOf}
-                  fee={session.fee_per_game}
-                />
+                <section>
+                  <SectionTitle note="1인 · 원">이번 게임 부담금</SectionTitle>
+                  <ChargeSummary
+                    ranked={selected!.ranked}
+                    charges={selected!.charges}
+                    nameOf={nameOf}
+                    fee={session.fee_per_game}
+                  />
+                </section>
               )}
-
-              <SectionTitle dark note="옆으로 넘겨보기">
-                팀별 점수
-              </SectionTitle>
-              <TeamCards
-                ranked={selected!.ranked}
-                puppets={Object.fromEntries(selected!.game.teams.map((t) => [t.team_no, t.fill_score]))}
-                nameOf={nameOf}
-                scored={selected!.scores}
-                highlightMemberId={me}
-              />
-
-              <SectionTitle dark>전체 점수표</SectionTitle>
-              <ScoreTable ranked={selected!.ranked} nameOf={nameOf} scored={selected!.scores} highlightMemberId={me} />
+              <section>
+                <SectionTitle note="점수">전체 점수표</SectionTitle>
+                <ScoreTable
+                  ranked={selected!.ranked}
+                  nameOf={nameOf}
+                  scored={selected!.scores}
+                  highlightMemberId={me}
+                />
+              </section>
             </>
           )}
-        </>
+        </Content>
       )}
-    </div>
+    </>
   );
 }

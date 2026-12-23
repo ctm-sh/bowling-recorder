@@ -11,8 +11,6 @@ export default async function MemberPage({ params }: PageProps<"/members/[id]">)
   if (!member) notFound();
 
   return (
-    <div className="pb-6">
-      <MemberProfile member={member} members={members} title={`${member.name} 기록`} back="/ranking" backLabel="랭킹" />
-    </div>
+    <MemberProfile member={member} members={members} back="/ranking" backLabel="랭킹" />
   );
 }

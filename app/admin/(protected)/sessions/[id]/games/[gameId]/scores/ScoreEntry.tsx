@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { BottomBar, StepBar } from "@/components/Flow";
-import { Icon } from "@/components/Icon";
-import { NavBar } from "@/components/PageHeader";
+import { PageHeader } from "@/components/PageHeader";
+import { ScoreGroupHead, ScoreRow, type SaveStatus } from "@/components/ScoreRow";
 import { teamName } from "@/components/TeamBadge";
-import { primaryButton, quietButton } from "@/components/ui";
+import { Content, Notice, primaryButton, secondaryButton } from "@/components/ui";
 import { isCompleteScore, parseScore } from "@/lib/domain/score";
 import { saveScore } from "./actions";
 
@@ -19,8 +19,6 @@ export type EntryTeam = {
   puppet: number | null;
   members: { id: string; name: string; tier: number; handicap: number }[];
 };
-
-type Status = "saving" | "saved" | "error";
 
 export function ScoreEntry({
   gameNo,
@@ -41,7 +39,7 @@ export function ScoreEntry({
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(order.map((id) => [id, initialScores[id] === undefined ? "" : String(initialScores[id])])),
   );
-  const [status, setStatus] = useState<Record<string, Status>>({});
+  const [status, setStatus] = useState<Record<string, SaveStatus>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   // 서버에 저장된 값 (같은 값이면 다시 저장하지 않는다)
   const saved = useRef<Record<string, string>>({ ...values });
@@ -94,105 +92,67 @@ export function ScoreEntry({
 
   return (
     <div>
-      <NavBar
+      <PageHeader
         title={`${gameNo}게임 점수`}
         back={`/admin/sessions/${sessionId}`}
         backLabel="정모"
-        right={
-          <span className="text-sm font-semibold text-accent" aria-live="polite">
+        steps={<StepBar current="점수" />}
+        action={
+          <span className="num-small text-muted" aria-live="polite">
             {entered}/{order.length}
           </span>
         }
       />
-      <StepBar current="점수" />
-      {readOnly && <p className="px-6 pt-3 text-[13px] text-muted">마감된 정모 · 보기 전용</p>}
 
-      <div className="flex flex-col gap-3 px-5 pt-4">
+      <Content gap="gap-10">
+        {readOnly && <Notice>마감된 정모 · 보기 전용</Notice>}
         {teams.map((t) => {
           const scores = t.members.map((m) => parseScore(values[m.id])).map((p) => ("score" in p ? p.score : null));
           const sum = scores.reduce<number>((a, s) => a + (s ?? 0), 0);
           return (
-            <section key={t.teamNo} className="overflow-hidden rounded-2xl bg-surface">
-              <div className="flex items-center gap-2 px-4 pt-3 pb-1.5">
-                <span className="text-[15px] font-bold">{teamName(t.teamNo)}</span>
-                <span className="flex-1 text-xs text-muted">
-                  팀 핸디 {t.handicap > 0 ? `+${t.handicap}` : 0}
-                  {t.adjusted && " · 합의 조정"}
-                </span>
-                <span className="text-[13px] text-muted">
-                  합계 <span className="text-[17px] font-bold text-foreground">{sum + t.handicap}</span>
-                </span>
-              </div>
-
-              {t.members.map((m) => {
-                const filled = values[m.id] !== "";
-                return (
-                  <div key={m.id} className="px-4 py-1.5">
-                    <div className="flex min-h-14 items-center gap-2.5">
-                      <label htmlFor={`score-${m.id}`} className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate text-base font-medium">{m.name}</span>
-                        <span className={`text-xs ${m.handicap > 0 ? "text-accent" : "text-muted"}`}>
-                          {m.handicap > 0 ? `핸디 +${m.handicap}` : "핸디 없음"}
-                        </span>
-                      </label>
-                      <span className="w-5 text-center" aria-live="polite">
-                        {status[m.id] === "saving" && <span className="text-xs text-muted">…</span>}
-                        {status[m.id] === "saved" && (
-                          <Icon name="check" size={16} strokeWidth={2.4} className="text-accent" label="저장됨" />
-                        )}
-                        {status[m.id] === "error" && <span className="text-sm font-bold text-danger">!</span>}
-                      </span>
-                      <input
-                        id={`score-${m.id}`}
-                        ref={(el) => {
-                          if (el) inputs.current.set(m.id, el);
-                          else inputs.current.delete(m.id);
-                        }}
-                        type="text"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        maxLength={3}
-                        enterKeyHint="next"
-                        autoComplete="off"
-                        placeholder="-"
-                        disabled={readOnly}
-                        value={values[m.id]}
-                        onChange={(e) => onChange(m.id, e.target.value)}
-                        onBlur={(e) => void commit(m.id, e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            focusNext(m.id);
-                          }
-                        }}
-                        className={`h-12 w-24 rounded-xl border text-center text-2xl font-bold outline-none focus:border-2 focus:border-accent disabled:opacity-60 ${
-                          status[m.id] === "error" ? "border-2 border-danger" : "border-fill"
-                        } ${filled ? "bg-surface" : "bg-background"}`}
-                      />
-                    </div>
-                    {errors[m.id] && <p className="text-right text-xs text-danger">{errors[m.id]}</p>}
-                  </div>
-                );
-              })}
+            <section key={t.teamNo}>
+              <ScoreGroupHead
+                teamNo={t.teamNo}
+                label={teamName(t.teamNo)}
+                note={`팀 핸디 ${t.handicap > 0 ? `+${t.handicap}` : 0} 포함 합계${t.adjusted ? " · 합의 조정" : ""}`}
+                total={sum + t.handicap}
+              />
+              {t.members.map((m) => (
+                <ScoreRow
+                  key={m.id}
+                  id={m.id}
+                  name={m.name}
+                  handicap={m.handicap}
+                  value={values[m.id]}
+                  status={status[m.id]}
+                  error={errors[m.id]}
+                  readOnly={readOnly}
+                  inputRef={(el) => {
+                    if (el) inputs.current.set(m.id, el);
+                    else inputs.current.delete(m.id);
+                  }}
+                  onChange={(v) => onChange(m.id, v)}
+                  onCommit={(v) => void commit(m.id, v)}
+                  onEnter={() => focusNext(m.id)}
+                />
+              ))}
               {t.puppet !== null && (
-                <div className="flex min-h-12 items-center border-t border-separator px-4 text-[15px] text-muted">
-                  꼭두각시 {t.puppet}점 · 팀 핸디에 포함
-                </div>
+                <p className="type-support pt-2 text-muted">꼭두각시 {t.puppet}점 · 팀 핸디에 포함</p>
               )}
             </section>
           );
         })}
-      </div>
+      </Content>
 
       <BottomBar>
         {!readOnly && (
-          <span className="text-center text-[13px] text-muted">
+          <span className="type-support text-center text-muted">
             {left > 0 ? `입력하면 다음 사람으로 넘어가요 · ${left}명 남음` : "모두 입력했어요"}
           </span>
         )}
         <Link
           href={`/admin/sessions/${sessionId}/games/${gameId}`}
-          className={left === 0 ? primaryButton : quietButton}
+          className={left === 0 ? primaryButton : secondaryButton}
         >
           {left === 0 ? "결과 보기" : "중간 결과 보기"}
         </Link>

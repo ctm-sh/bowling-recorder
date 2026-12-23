@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { BottomBar } from "@/components/Flow";
-import { chip, GroupLabel, primaryButton } from "@/components/ui";
+import { chip, primaryButton, SectionTitle } from "@/components/ui";
 import { formatWon } from "@/lib/format";
 
 type Person = { id: string; name: string };
@@ -39,8 +39,8 @@ export function FinishPanel({
   return (
     <>
       {prize > 0 && (
-        <section className="flex flex-col gap-2 px-5 pt-5">
-          <GroupLabel>상금 {formatWon(prize)} 받을 대표자</GroupLabel>
+        <section className="flex flex-col gap-2">
+          <SectionTitle>상금 {formatWon(prize)} 받을 대표자</SectionTitle>
           <ul className="flex flex-wrap gap-2">
             {representatives.map((p) => (
               <li key={p.id}>
@@ -59,8 +59,9 @@ export function FinishPanel({
       )}
 
       {winners.length > 1 && (
-        <section className="flex flex-col gap-2 px-5 pt-5">
-          <GroupLabel>마스터즈 공동 1등이에요. 우승자를 골라주세요.</GroupLabel>
+        <section className="flex flex-col gap-2">
+          <SectionTitle>마스터즈 우승자</SectionTitle>
+          <p className="type-support text-muted">공동 1등이에요. 우승자를 골라주세요.</p>
           <ul className="flex flex-wrap gap-2">
             {winners.map((p) => (
               <li key={p.id}>
@@ -79,7 +80,7 @@ export function FinishPanel({
       )}
 
       <BottomBar>
-        {(error || problem) && <p className="text-center text-sm text-danger">{error ?? problem}</p>}
+        {(error || problem) && <p className="type-support text-center text-danger">{error ?? problem}</p>}
         <button onClick={confirm} disabled={pending || !!problem} className={primaryButton}>
           {pending ? "마감 중…" : "랭킹전 마감"}
         </button>

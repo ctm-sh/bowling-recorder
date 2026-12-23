@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
-import { NavBar } from "@/components/PageHeader";
+import { PageHeader } from "@/components/PageHeader";
 import { getRankingMatch } from "@/lib/db/rankingMatches";
+import { formatWon } from "@/lib/format";
 import { saveMastersPicks, saveMastersScore } from "../../actions";
 import { RankingScoreSheet } from "../RankingScoreSheet";
 import { MastersPick } from "./MastersPick";
@@ -22,7 +23,12 @@ export default async function MastersPage({ params, searchParams }: PageProps<"/
     const excluded = data.ranked.slice(0, lastPickRank).filter((e) => !picked.has(e.memberId));
     return (
       <>
-        <NavBar title="마스터즈 진출자" back={hub} backLabel="랭킹전" />
+        <PageHeader
+          title="마스터즈 진출자"
+          back={hub}
+          backLabel="랭킹전"
+          sub="3게임 개인 순위대로 채워져요. 불참하는 사람을 제외하면 다음 순위가 올라와요."
+        />
         <MastersPick
           entries={data.ranked.map((e) => ({
             memberId: e.memberId,
@@ -43,11 +49,13 @@ export default async function MastersPage({ params, searchParams }: PageProps<"/
   return (
     <RankingScoreSheet
       title="마스터즈 점수"
+      sub={`단판 점수 + 핸디가 가장 높은 1명이 우승해요. 상금 ${formatWon(data.match.masters_prize)}`}
       back={hub}
       groups={[
         {
           key: "masters",
-          label: `진출자 ${entries.length}명`,
+          teamNo: null,
+          label: null,
           fill: null,
           people: entries.map((e) => ({ id: e.entryId, name: e.name, handicap: e.handicap })),
         },
