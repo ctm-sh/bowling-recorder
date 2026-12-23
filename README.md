@@ -4,6 +4,8 @@
 > 회원은 로그인 없이 링크로 들어와 자기 점수, 낼 금액, 승률, 상대 전적을 확인합니다.
 >
 > 🔗 서비스: https://bowling-recorder.vercel.app · `main`에 푸시하면 Vercel이 자동으로 배포합니다.
+>
+> 🎨 디자인: [Figma에서 전체 화면 보기](https://www.figma.com/design/e8CyctNWFRh9dqUd4o5Fo2)
 
 ---
 
