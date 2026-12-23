@@ -8,7 +8,7 @@ export type Tab = { href: string; label: string; icon: IconName };
 
 /**
  * 하단 고정 탭바. 루트 탭(예: "/admin")은 정확히 일치할 때만 활성으로 본다.
- * 하단 고정 버튼(BottomBar)이 있는 화면에서는 숨고, 어두운 화면(.screen-dark)에서는 어두워진다 (globals.css).
+ * 하단 고정 버튼(BottomBar)이 있는 화면에서는 숨는다 (globals.css).
  */
 export function BottomTabs({ tabs, rootHref }: { tabs: Tab[]; rootHref: string }) {
   const pathname = usePathname();
@@ -16,9 +16,9 @@ export function BottomTabs({ tabs, rootHref }: { tabs: Tab[]; rootHref: string }
   return (
     <nav
       aria-label="메뉴"
-      className="tab-bar fixed inset-x-0 bottom-0 z-20 border-t border-black/[.08] bg-white/[.86] pt-2 pb-[max(env(safe-area-inset-bottom),12px)] backdrop-blur-xl backdrop-saturate-[1.8]"
+      className="tab-bar fixed inset-x-0 bottom-0 z-20 border-t border-separator bg-surface pt-2 pb-[max(env(safe-area-inset-bottom),12px)]"
     >
-      <ul className="mx-auto flex max-w-[480px] justify-around">
+      <ul className="mx-auto grid max-w-[480px] grid-cols-5 px-2">
         {tabs.map((tab) => {
           // "/me"가 "/members"에 걸리지 않도록 경로 단위로 비교
           const active =
@@ -30,11 +30,13 @@ export function BottomTabs({ tabs, rootHref }: { tabs: Tab[]; rootHref: string }
               <Link
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-11 min-w-16 flex-col items-center gap-[3px] text-[11px] ${
-                  active ? "font-semibold text-accent" : "font-medium text-muted"
+                className={`flex min-h-11 flex-col items-center gap-1 text-[11px] leading-[14px] font-medium ${
+                  active ? "text-foreground" : "text-muted"
                 }`}
               >
-                <Icon name={tab.icon} />
+                <span className={`rounded-full px-4 py-1 transition-colors ${active ? "bg-fill" : ""}`}>
+                  <Icon name={tab.icon} size={20} />
+                </span>
                 {tab.label}
               </Link>
             </li>

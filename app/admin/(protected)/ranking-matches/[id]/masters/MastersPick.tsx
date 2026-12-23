@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { BottomBar } from "@/components/Flow";
-import { primaryButton } from "@/components/ui";
+import { CheckMark, Content, Field, List, Notice, primaryButton, textInput } from "@/components/ui";
 
 type Entry = { memberId: string; name: string; rank: number; total: number; handicap: number };
 
@@ -55,61 +55,56 @@ export function MastersPick({
 
   return (
     <div>
-      <div className="mx-5 mt-5 flex min-h-[52px] items-center rounded-2xl bg-surface px-4">
-        <label htmlFor="masters-size" className="flex-1 text-base">
-          진출 인원
-        </label>
-        <input
-          id="masters-size"
-          type="number"
-          inputMode="numeric"
-          min={2}
-          max={entries.length}
-          value={size}
-          onChange={(e) => setSize(e.target.value)}
-          onFocus={(e) => e.target.select()}
-          className="w-14 bg-transparent text-right text-base text-accent outline-none"
-        />
-        <span className="pl-0.5 text-base text-accent">명</span>
-      </div>
-      <p className="px-6 pt-2 text-xs leading-normal text-muted">
-        3게임 개인 순위대로 채워져요. 불참하는 사람을 제외하면 다음 순위가 올라와요.
-      </p>
-      {tiedCut && (
-        <p className="mx-5 mt-2 rounded-xl bg-accent-soft px-4 py-3 text-sm text-accent">
-          {last.name}님과 {next.name}님이 동점이에요. 합의해서 진출하지 않는 사람을 제외해주세요.
-        </p>
-      )}
+      <Content gap="gap-6">
+        <Field label="진출 인원" htmlFor="masters-size" unit="명">
+          <input
+            id="masters-size"
+            type="number"
+            inputMode="numeric"
+            min={2}
+            max={entries.length}
+            value={size}
+            onChange={(e) => setSize(e.target.value)}
+            onFocus={(e) => e.target.select()}
+            className={textInput}
+          />
+        </Field>
+        {tiedCut && (
+          <Notice>
+            {last.name}님과 {next.name}님이 동점이에요. 합의해서 진출하지 않는 사람을 제외해주세요.
+          </Notice>
+        )}
 
-      <ul className="mx-5 mt-3 overflow-hidden rounded-2xl bg-surface">
-        {entries.map((e) => {
-          const out = excluded.has(e.memberId);
-          const picked = picks.has(e.memberId);
-          return (
-            <li key={e.memberId} className="flex min-h-[52px] items-center gap-3 border-b border-separator px-4 py-1 last:border-b-0">
-              <span className="w-5 text-center text-[15px] font-bold">{e.rank}</span>
-              <span className="min-w-0 flex-1">
-                <span className={`block truncate text-base ${out ? "text-muted line-through" : ""}`}>{e.name}</span>
-                <span className={`text-xs ${picked ? "font-semibold text-accent" : "text-muted"}`}>
-                  {e.total}점{picked && " · 진출"}
+        <List as="ul">
+          {entries.map((e) => {
+            const out = excluded.has(e.memberId);
+            const picked = picks.has(e.memberId);
+            return (
+              <li key={e.memberId} className="flex items-center gap-3 py-3">
+                <CheckMark on={picked} />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className={`type-strong truncate ${out ? "text-muted line-through" : ""}`}>{e.name}</span>
+                  <span className="type-support text-muted">
+                    {e.rank}위 · {e.total}점{picked && " · 진출"}
+                  </span>
                 </span>
-              </span>
-              <button
-                type="button"
-                onClick={() => toggle(e.memberId)}
-                aria-pressed={out}
-                aria-label={`${e.name} ${out ? "제외 취소" : "제외"}`}
-                className="min-h-11 px-2 text-[15px] text-link"
-              >
-                {out ? "되돌리기" : "제외"}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+                <button
+                  type="button"
+                  onClick={() => toggle(e.memberId)}
+                  aria-pressed={out}
+                  aria-label={`${e.name} ${out ? "제외 취소" : "제외"}`}
+                  className="type-support-strong min-h-11 pl-4"
+                >
+                  {out ? "되돌리기" : "제외"}
+                </button>
+              </li>
+            );
+          })}
+        </List>
+      </Content>
 
       <BottomBar>
-        {(error || problem) && <p className="text-center text-sm text-danger">{error ?? problem}</p>}
+        {(error || problem) && <p className="type-support text-center text-danger">{error ?? problem}</p>}
         <button onClick={confirm} disabled={pending || !!problem} className={primaryButton}>
           {pending ? "저장 중…" : "진출자 확정"}
         </button>

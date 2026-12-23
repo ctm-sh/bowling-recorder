@@ -3,24 +3,26 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { BottomBar } from "@/components/Flow";
-import { Icon } from "@/components/Icon";
-import { NavBar } from "@/components/PageHeader";
-import { primaryButton, quietButton } from "@/components/ui";
+import { PageHeader } from "@/components/PageHeader";
+import { ScoreGroupHead, ScoreRow, type SaveStatus } from "@/components/ScoreRow";
+import { Content, Notice, primaryButton, secondaryButton } from "@/components/ui";
 import { isCompleteScore, parseScore } from "@/lib/domain/score";
 
 export type SheetGroup = {
   key: string;
-  label: string;
+  /** 팀전이면 배지에 쓸 팀 번호 */
+  teamNo: number | null;
+  /** null이면 합계 머리글을 숨긴다 (마스터즈) */
+  label: string | null;
   /** 게임마다 더하는 꼭두각시 점수 */
   fill: number | null;
   people: { id: string; name: string; handicap: number }[];
 };
 
-type Status = "saving" | "saved" | "error";
-
 /** 3게임·마스터즈 공용 점수 입력. 입력하면 바로 저장하고 다음 사람으로 넘어간다. */
 export function RankingScoreSheet({
   title,
+  sub,
   back,
   groups,
   initialScores,
@@ -31,6 +33,7 @@ export function RankingScoreSheet({
   nextLabel,
 }: {
   title: string;
+  sub?: string;
   back: string;
   groups: SheetGroup[];
   initialScores: Record<string, number>;
@@ -44,7 +47,7 @@ export function RankingScoreSheet({
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(order.map((id) => [id, initialScores[id] === undefined ? "" : String(initialScores[id])])),
   );
-  const [status, setStatus] = useState<Record<string, Status>>({});
+  const [status, setStatus] = useState<Record<string, SaveStatus>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const saved = useRef<Record<string, string>>({ ...values });
   const inputs = useRef(new Map<string, HTMLInputElement>());
@@ -98,97 +101,68 @@ export function RankingScoreSheet({
 
   return (
     <div>
-      <NavBar
+      <PageHeader
         title={title}
+        sub={sub}
         back={back}
         backLabel="랭킹전"
-        right={
-          <span className="text-sm font-semibold text-accent" aria-live="polite">
+        action={
+          <span className="num-small text-muted" aria-live="polite">
             {entered}/{order.length}
           </span>
         }
       />
-      {readOnly && <p className="px-6 pt-3 text-[13px] text-muted">마감된 랭킹전 · 보기 전용</p>}
-      {notice && <p className="mx-5 mt-3 rounded-xl bg-accent-soft px-4 py-3 text-sm text-accent">{notice}</p>}
 
-      <div className="flex flex-col gap-3 px-5 pt-4">
+      <Content gap="gap-10">
+        {readOnly && <Notice>마감된 랭킹전 · 보기 전용</Notice>}
+        {notice && <Notice>{notice}</Notice>}
         {groups.map((g) => {
           const sum = g.people.reduce((a, p) => {
             const score = scoreOf(p.id);
             return score === null ? a : a + score + p.handicap;
           }, 0);
           return (
-            <section key={g.key} className="overflow-hidden rounded-2xl bg-surface">
-              <div className="flex items-center gap-2 px-4 pt-3 pb-1.5">
-                <span className="flex-1 text-[15px] font-bold">{g.label}</span>
-                <span className="text-[13px] text-muted">
-                  합계 <span className="text-[17px] font-bold text-foreground">{sum + (g.fill ?? 0)}</span>
-                </span>
-              </div>
-              {g.people.map((p) => (
-                <div key={p.id} className="px-4 py-1.5">
-                  <div className="flex min-h-14 items-center gap-2.5">
-                    <label htmlFor={`score-${p.id}`} className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-base font-medium">{p.name}</span>
-                      <span className={`text-xs ${p.handicap > 0 ? "text-accent" : "text-muted"}`}>
-                        {p.handicap > 0 ? `핸디 +${p.handicap}` : "핸디 없음"}
-                      </span>
-                    </label>
-                    <span className="w-5 text-center" aria-live="polite">
-                      {status[p.id] === "saving" && <span className="text-xs text-muted">…</span>}
-                      {status[p.id] === "saved" && (
-                        <Icon name="check" size={16} strokeWidth={2.4} className="text-accent" label="저장됨" />
-                      )}
-                      {status[p.id] === "error" && <span className="text-sm font-bold text-danger">!</span>}
-                    </span>
-                    <input
-                      id={`score-${p.id}`}
-                      ref={(el) => {
-                        if (el) inputs.current.set(p.id, el);
-                        else inputs.current.delete(p.id);
-                      }}
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      maxLength={3}
-                      enterKeyHint="next"
-                      autoComplete="off"
-                      placeholder="-"
-                      disabled={readOnly}
-                      value={values[p.id]}
-                      onChange={(e) => onChange(p.id, e.target.value)}
-                      onBlur={(e) => void commit(p.id, e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          focusNext(p.id);
-                        }
-                      }}
-                      className={`h-12 w-24 rounded-xl border text-center text-2xl font-bold outline-none focus:border-2 focus:border-accent disabled:opacity-60 ${
-                        status[p.id] === "error" ? "border-2 border-danger" : "border-fill"
-                      } ${values[p.id] !== "" ? "bg-surface" : "bg-background"}`}
-                    />
-                  </div>
-                  {errors[p.id] && <p className="text-right text-xs text-danger">{errors[p.id]}</p>}
-                </div>
-              ))}
-              {g.fill !== null && (
-                <div className="flex min-h-12 items-center border-t border-separator px-4 text-[15px] text-muted">
-                  꼭두각시 {g.fill}점
-                </div>
+            <section key={g.key}>
+              {g.label && (
+                <ScoreGroupHead
+                  teamNo={g.teamNo}
+                  label={g.label}
+                  note="점수 + 핸디 합계"
+                  total={sum + (g.fill ?? 0)}
+                />
               )}
+              {g.people.map((m) => (
+                <ScoreRow
+                  key={m.id}
+                  id={m.id}
+                  name={m.name}
+                  handicap={m.handicap}
+                  value={values[m.id]}
+                  status={status[m.id]}
+                  error={errors[m.id]}
+                  readOnly={readOnly}
+                  inputRef={(el) => {
+                    if (el) inputs.current.set(m.id, el);
+                    else inputs.current.delete(m.id);
+                  }}
+                  onChange={(v) => onChange(m.id, v)}
+                  onCommit={(v) => void commit(m.id, v)}
+                  onEnter={() => focusNext(m.id)}
+                />
+              ))}
+              {g.fill !== null && <p className="type-support pt-2 text-muted">꼭두각시 {g.fill}점 · 합계에 포함</p>}
             </section>
           );
         })}
-      </div>
+      </Content>
 
       <BottomBar>
         {!readOnly && (
-          <span className="text-center text-[13px] text-muted">
+          <span className="type-support text-center text-muted">
             {left > 0 ? `입력하면 다음 사람으로 넘어가요 · ${left}명 남음` : "모두 입력했어요"}
           </span>
         )}
-        <Link href={left === 0 ? nextHref : back} className={left === 0 ? primaryButton : quietButton}>
+        <Link href={left === 0 ? nextHref : back} className={left === 0 ? primaryButton : secondaryButton}>
           {left === 0 ? nextLabel : "랭킹전으로 돌아가기"}
         </Link>
       </BottomBar>

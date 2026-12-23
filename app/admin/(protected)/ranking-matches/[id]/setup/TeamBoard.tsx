@@ -72,7 +72,7 @@ export function TeamBoard({
       onDragEnd={onDragEnd}
       onDragCancel={() => setDragging(null)}
     >
-      <div className="scrollbar-none overflow-x-auto px-5 pt-2">
+      <div className="scrollbar-none -mx-5 overflow-x-auto px-5 py-0.5">
         <div
           className="grid gap-2"
           style={{ gridTemplateColumns: `repeat(${teamNos.length}, minmax(124px, 1fr))` }}
@@ -80,18 +80,18 @@ export function TeamBoard({
           {teamNos.map((t) => {
             const members = people.filter((p) => teamOf(p.id) === t);
             return (
-              <Zone key={t} id={`team:${t}`} className="flex min-h-[176px] flex-col gap-1.5 rounded-2xl bg-surface p-2">
-                <span className="flex items-center gap-1.5 px-1 pb-1 text-sm font-semibold">
+              <Zone key={t} id={`team:${t}`} className="flex min-h-[176px] flex-col gap-2 rounded-box border border-edge p-2">
+                <span className="type-support flex items-center gap-2 pb-1">
                   <TeamBadge teamNo={t} />
-                  <span className="flex-1">{members.length}명</span>
-                  <span className="text-xs font-normal text-muted">
-                    핸디 <span className="text-[13px] font-bold text-foreground">{sumHandicaps(members)}</span>
+                  <span className="flex-1 text-muted">{members.length}명</span>
+                  <span className="text-muted">
+                    핸디 <span className="num-small font-semibold text-foreground">{sumHandicaps(members)}</span>
                   </span>
                 </span>
                 {members.map((p) => (
                   <Chip key={p.id} person={p} dragging={dragging === p.id}>
-                    <span className="flex items-center gap-0.5" onMouseDown={stop} onTouchStart={stop} onKeyDown={stop}>
-                      <span className="text-xs font-semibold text-accent">+</span>
+                    <span className="flex items-center gap-1" onMouseDown={stop} onTouchStart={stop} onKeyDown={stop}>
+                      <span className="type-support text-muted">+</span>
                       <input
                         type="number"
                         inputMode="numeric"
@@ -101,11 +101,11 @@ export function TeamBoard({
                         value={handicapOf(p)}
                         onChange={(e) => onHandicap(p.id, e.target.value)}
                         onFocus={(e) => e.target.select()}
-                        className="h-8 w-12 min-w-0 rounded-md border border-accent bg-surface text-center text-sm font-bold text-accent outline-none"
+                        className="num-small h-9 w-12 min-w-0 rounded-inner border border-edge bg-surface text-center text-base outline-none focus:border-accent focus:ring-1 focus:ring-accent"
                       />
                     </span>
                     {isChanged(p) && (
-                      <span className="block basis-full text-[10px] text-accent">합의 조정 · 기본 {p.baseHandicap}</span>
+                      <span className="type-support block basis-full text-muted">합의 조정 · 기본 {p.baseHandicap}</span>
                     )}
                   </Chip>
                 ))}
@@ -115,19 +115,19 @@ export function TeamBoard({
         </div>
       </div>
 
-      <Zone id="pool" className="mx-5 mt-2 flex min-h-[72px] flex-col gap-2 rounded-2xl border border-dashed border-edge p-3">
-        <span className="text-[13px] font-semibold text-muted">미배정 {unassigned.length}명</span>
+      <Zone id="pool" className="flex min-h-[72px] flex-col gap-2 rounded-box border border-dashed border-edge p-3">
+        <span className="type-support-strong">미배정 {unassigned.length}명</span>
         {unassigned.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {unassigned.map((p) => (
               <Chip key={p.id} person={p} dragging={dragging === p.id} />
             ))}
           </div>
         ) : (
-          <span className="text-[13px] text-muted">모두 배정했어요. 빼려면 여기로 끌어다 놓아요.</span>
+          <span className="type-support text-muted">모두 배정했어요. 빼려면 여기로 끌어다 놓아요.</span>
         )}
       </Zone>
-      <p className="px-6 pt-2 text-xs leading-normal text-muted">
+      <p className="type-support text-muted">
         이름을 길게 눌러 팀으로 끌어다 놓아요. 팀에 넣으면 핸디를 바로 고칠 수 있어요.
       </p>
 
@@ -164,13 +164,13 @@ function Chip({ person, dragging, children }: { person: SetupPerson; dragging: b
 function ChipBody({ person, lifted, children }: { person: SetupPerson; lifted?: boolean; children?: ReactNode }) {
   return (
     <div
-      className={`flex min-h-11 flex-col justify-center rounded-[10px] px-2.5 py-1 ${
-        lifted ? "bg-surface shadow-lg ring-2 ring-accent" : "bg-background"
+      className={`flex min-h-11 flex-col justify-center rounded-inner px-3 py-2 ${
+        lifted ? "bg-surface shadow-lg ring-2 ring-accent" : "bg-fill"
       }`}
     >
-      <span className="truncate text-[15px] font-semibold">{person.name}</span>
+      <span className="type-strong truncate">{person.name}</span>
       <span className="flex flex-wrap items-center justify-between gap-x-1">
-        <span className="text-[11px] text-muted">{tierLabel(person.tier)}</span>
+        <span className="type-support text-muted">{tierLabel(person.tier)}</span>
         {children}
       </span>
     </div>

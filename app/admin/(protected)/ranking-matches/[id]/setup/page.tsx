@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { NavBar } from "@/components/PageHeader";
+import { PageHeader } from "@/components/PageHeader";
+import { Content, Notice } from "@/components/ui";
 import { getHandicapTable } from "@/lib/db/games";
 import { listMembers } from "@/lib/db/members";
 import { getRankingMatch } from "@/lib/db/rankingMatches";
@@ -16,10 +17,12 @@ export default async function RankingSetupPage({ params }: PageProps<"/admin/ran
   if (data.match.closed_at || locked) {
     return (
       <>
-        <NavBar title="참가자·구성" back={back} backLabel="랭킹전" />
-        <p className="mx-5 mt-5 rounded-2xl bg-surface p-4 text-[15px] text-muted">
-          {data.match.closed_at ? "마감된 랭킹전이에요." : "점수를 입력한 뒤에는 참가자와 팀을 바꿀 수 없어요."}
-        </p>
+        <PageHeader title="참가자·구성" back={back} backLabel="랭킹전" />
+        <Content>
+          <Notice>
+            {data.match.closed_at ? "마감된 랭킹전이에요." : "점수를 입력한 뒤에는 참가자와 팀을 바꿀 수 없어요."}
+          </Notice>
+        </Content>
       </>
     );
   }

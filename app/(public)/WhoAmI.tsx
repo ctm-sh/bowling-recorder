@@ -4,11 +4,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { BottomBar } from "@/components/Flow";
-import { Icon } from "@/components/Icon";
-import { BackLink } from "@/components/PageHeader";
+import { PageHeader } from "@/components/PageHeader";
 import { tierLabel } from "@/components/TierBadge";
-import { primaryButton } from "@/components/ui";
-import { TEAM_NAME } from "@/lib/brand";
+import { CheckMark, List, primaryButton, SearchField, textButton } from "@/components/ui";
 import { matchesName } from "@/lib/name-search";
 import { setMe } from "./me-actions";
 
@@ -81,106 +79,92 @@ export function WhoAmI({
 
   return (
     <div>
-      {back && (
-        <div className="px-3 pt-2">
-          <BackLink href={back} label={backLabel} />
-        </div>
-      )}
-      <div className={`flex flex-col gap-2 px-5 ${back ? "pt-2" : "pt-8"}`}>
-        <div className="text-[13px] font-semibold text-muted">{TEAM_NAME} 정모</div>
-        <h1 className="text-[34px] leading-[1.12] font-bold tracking-[-0.6px]">누구신가요?</h1>
-        <p className="text-[15px] leading-[1.47] text-muted">
-          한 번만 고르면 이 기기에 기억돼요. 내 점수와 낼 금액을 바로 보여드려요.
-        </p>
-      </div>
+      <PageHeader
+        back={back}
+        backLabel={backLabel}
+        title="누구신가요?"
+        sub="한 번만 고르면 이 기기에 기억돼요. 내 점수와 낼 금액을 바로 보여드려요."
+      />
 
-      <div ref={pickerRef}>
-        <div className="px-5 pt-6">
-          <label htmlFor="who-search" className="sr-only">
-            이름 검색
-          </label>
-          <div
-            className={`flex h-11 items-center gap-2 rounded-[11px] bg-fill px-3.5 ${open ? "ring-2 ring-accent" : ""}`}
+      <div ref={pickerRef} className="flex flex-col gap-3 px-5 pt-2">
+        <SearchField
+          id="who-search"
+          label="이름 검색"
+          ref={inputRef}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => {
+            setOpen(true);
+            // 키보드가 올라와도 목록이 보이도록 검색창을 위로 올린다
+            setTimeout(() => inputRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }), 300);
+          }}
+          onClick={() => setOpen(true)}
+          placeholder="이름 검색 (초성도 돼요)"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls="who-am-i-list"
+        />
+
+        {open ? (
+          <List
+            as="ul"
+            id="who-am-i-list"
+            role="listbox"
+            aria-label="회원 명단"
+            className="max-h-[50dvh] overflow-y-auto overscroll-contain"
           >
-            <Icon name="search" size={16} strokeWidth={2} className="text-muted" />
-            <input
-              id="who-search"
-              ref={inputRef}
-              type="search"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setOpen(true);
-              }}
-              onFocus={() => {
-                setOpen(true);
-                // 키보드가 올라와도 목록이 보이도록 검색창을 위로 올린다
-                setTimeout(() => inputRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }), 300);
-              }}
-              onClick={() => setOpen(true)}
-              placeholder="이름 검색 (초성도 돼요)"
-              role="combobox"
-              aria-expanded={open}
-              aria-controls="who-am-i-list"
-              className="min-w-0 flex-1 bg-transparent text-[17px] text-foreground outline-none placeholder:text-muted"
-            />
-          </div>
-        </div>
-  
-        <div className="flex flex-col gap-2 px-5 pt-6">
-          {open ? (
-            <ul
-              id="who-am-i-list"
-              role="listbox"
-              aria-label="회원 명단"
-              className="max-h-[50dvh] overflow-y-auto overscroll-contain rounded-xl bg-surface"
-            >
-              {visible.map((m) => {
-                const on = m.id === selected;
-                return (
-                  <li key={m.id} role="option" aria-selected={on} className="border-b border-separator last:border-b-0">
-                    <button
-                      type="button"
-                      onClick={() => pick(m.id)}
-                      className="flex min-h-14 w-full items-center gap-3 px-4 text-left"
-                    >
-                      <span className={`flex-1 text-[17px] ${on ? "font-semibold text-accent" : "text-foreground"}`}>
-                        {m.name}
-                      </span>
-                      <span className="text-[13px] text-muted">{tierLabel(m.tier)}</span>
-                      {on && <Icon name="check" size={20} strokeWidth={2.4} className="text-accent" />}
-                    </button>
-                  </li>
-                );
-              })}
-              {visible.length === 0 && <li className="px-4 py-5 text-[15px] text-muted">“{q}” 이름을 찾을 수 없어요.</li>}
-            </ul>
-          ) : (
-            chosen && (
-              <div className="flex min-h-14 items-center gap-3 rounded-xl bg-surface px-4">
-                <span className="flex-1 text-[17px] font-semibold text-accent">{chosen.name}</span>
-                <span className="text-[13px] text-muted">{tierLabel(chosen.tier)}</span>
-                <Icon name="check" size={20} strokeWidth={2.4} className="text-accent" />
-              </div>
-            )
-          )}
-          <div className="px-1 text-[13px] text-muted">
-            {open
-              ? `전체 ${members.length}명 중 ${visible.length}명 표시`
-              : `전체 ${members.length}명 · 검색창을 눌러 찾아보세요`}
-          </div>
-          {error && <p className="px-1 text-sm text-danger">{error}</p>}
-        </div>
+            {visible.map((m) => {
+              const on = m.id === selected;
+              return (
+                <li key={m.id} role="option" aria-selected={on}>
+                  <button type="button" onClick={() => pick(m.id)} className="w-full text-left">
+                    <PersonRow person={m} on={on} />
+                  </button>
+                </li>
+              );
+            })}
+            {visible.length === 0 && (
+              <li className="type-body py-5 text-muted">“{q}” 이름을 찾을 수 없어요.</li>
+            )}
+          </List>
+        ) : (
+          chosen && (
+            <div className="border-b border-separator">
+              <PersonRow person={chosen} on />
+            </div>
+          )
+        )}
+        <p className="type-support text-muted">
+          {open
+            ? `전체 ${members.length}명 중 ${visible.length}명 표시`
+            : `전체 ${members.length}명 · 검색창을 눌러 찾아보세요`}
+        </p>
+        {error && <p className="type-support text-danger">{error}</p>}
       </div>
 
       <BottomBar>
         <button type="button" onClick={start} disabled={!chosen || pending} className={primaryButton}>
           {pending ? "잠시만요…" : chosen ? `${withRo(chosen.name)} 시작하기` : "이름을 골라주세요"}
         </button>
-        <Link href="/admin/login" className="flex min-h-6 justify-center text-sm text-link">
+        <Link href="/admin/login" className={textButton}>
           운영진 로그인
         </Link>
       </BottomBar>
     </div>
+  );
+}
+
+function PersonRow({ person, on }: { person: Pickable; on: boolean }) {
+  return (
+    <span className="flex items-center gap-3 py-3">
+      <CheckMark on={on} round />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="type-strong truncate">{person.name}</span>
+        <span className="type-support text-muted">{tierLabel(person.tier)}</span>
+      </span>
+    </span>
   );
 }

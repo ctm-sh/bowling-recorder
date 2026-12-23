@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StepBar } from "@/components/Flow";
-import { NavBar } from "@/components/PageHeader";
+import { PageHeader } from "@/components/PageHeader";
+import { Content, Notice, primaryButton } from "@/components/ui";
 import { getHandicapTable, listGames } from "@/lib/db/games";
 import { listMembers } from "@/lib/db/members";
 import { attendanceCandidates, getSession } from "@/lib/db/sessions";
@@ -71,19 +72,30 @@ export default async function NewGamePage({ params, searchParams }: PageProps<"/
 
   return (
     <>
-      <NavBar title={`${gameNo}게임 팀 구성`} back={`/admin/sessions/${id}`} backLabel="정모" />
-      <StepBar current="팀 구성" />
-      {data.session.closed_at ? (
-        <p className="mx-5 mt-5 rounded-2xl bg-surface p-4 text-[15px] text-muted">마감된 정모예요.</p>
-      ) : people.length < 2 ? (
-        <p className="mx-5 mt-5 rounded-2xl bg-surface p-4 text-[15px] text-muted">
-          참석자가 2명 이상이어야 팀을 나눌 수 있어요.{" "}
-          <Link href={`/admin/sessions/${id}/attendance`} className="text-link">
-            참석 체크
-          </Link>
-        </p>
+      {data.session.closed_at || people.length < 2 ? (
+        <>
+          <PageHeader
+            title={`${gameNo}게임 팀 구성`}
+            back={`/admin/sessions/${id}`}
+            backLabel="정모"
+            steps={<StepBar current="팀 구성" />}
+          />
+          <Content gap="gap-4">
+            {data.session.closed_at ? (
+              <Notice>마감된 정모예요.</Notice>
+            ) : (
+              <>
+                <Notice>참석자가 2명 이상이어야 팀을 나눌 수 있어요.</Notice>
+                <Link href={`/admin/sessions/${id}/attendance`} className={primaryButton}>
+                  참석 체크
+                </Link>
+              </>
+            )}
+          </Content>
+        </>
       ) : (
         <TeamBuilder
+          gameNo={gameNo}
           sessionId={id}
           people={people}
           addable={addable}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { dangerButton, Notice, textButton } from "@/components/ui";
 import { deleteSession } from "../actions";
 
 // 브라우저 confirm() 대신 두 번 눌러 확인한다. 지워질 내용을 숫자로 보여준다.
@@ -28,29 +29,24 @@ export function DeleteSessionButton({
   }
 
   return (
-    <section className="mx-5 mt-10 rounded-2xl bg-surface p-4">
-      <h2 className="text-[15px] font-semibold">정모 삭제</h2>
-      <p className="mt-1 text-[13px] text-muted">
-        {gameCount > 0
-          ? `게임 ${gameCount}개, 점수 ${scoreCount}개, 정산 기록이 모두 지워지고 되돌릴 수 없어요.`
-          : "아직 게임이 없는 정모예요. 잘못 만들었다면 지워주세요."}
-        {closed && " 구글 시트에서도 빠져요."}
-      </p>
-      <button
-        onClick={onClick}
-        disabled={pending}
-        className={`mt-3 h-12 w-full rounded-xl text-[15px] font-semibold ${
-          armed ? "bg-danger text-white" : "bg-fill text-danger"
-        } disabled:opacity-40`}
-      >
+    <section className="flex flex-col gap-2">
+      {armed && (
+        <Notice>
+          {gameCount > 0
+            ? `게임 ${gameCount}개, 점수 ${scoreCount}개, 정산 기록이 모두 지워지고 되돌릴 수 없어요.`
+            : "아직 게임이 없는 정모예요. 잘못 만들었다면 지워주세요."}
+          {closed && " 구글 시트에서도 빠져요."}
+        </Notice>
+      )}
+      <button onClick={onClick} disabled={pending} className={armed ? dangerButton : textButton}>
         {pending ? "삭제 중…" : armed ? "정말 삭제할게요 (한 번 더 누르기)" : "이 정모 삭제"}
       </button>
       {armed && !pending && (
-        <button onClick={() => setArmed(false)} className="mt-1 min-h-11 w-full text-center text-[15px] text-link">
+        <button onClick={() => setArmed(false)} className={textButton}>
           취소
         </button>
       )}
-      {error && <p className="mt-1 text-sm text-danger">{error}</p>}
+      {error && <p className="type-support text-center text-danger">{error}</p>}
     </section>
   );
 }

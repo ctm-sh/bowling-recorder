@@ -19,11 +19,12 @@ export default async function RankingGamePage({ params }: PageProps<"/admin/rank
     data.match.format === "team"
       ? data.teams.map((t) => ({
           key: t.id,
+          teamNo: t.teamNo,
           label: teamName(t.teamNo),
           fill: t.fill,
           people: t.members.map(person),
         }))
-      : [{ key: "all", label: "참가자 전원", fill: null, people: data.entries.map(person) }];
+      : [{ key: "all", teamNo: null, label: "참가자 전원", fill: null, people: data.entries.map(person) }];
 
   const initialScores = Object.fromEntries(
     data.entries.flatMap((e) => (e.scores[gameNo - 1] === null ? [] : [[e.entryId, e.scores[gameNo - 1]!]])),

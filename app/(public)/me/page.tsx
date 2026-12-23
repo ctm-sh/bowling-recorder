@@ -10,8 +10,6 @@ export default async function MyRecordPage() {
   if (!me) return <WhoAmI members={members.filter((m) => m.active)} />;
 
   return (
-    <div className="pb-6">
-      <MemberProfile member={me} members={members} title="내 기록" />
-    </div>
+    <MemberProfile member={me} members={members} />
   );
 }

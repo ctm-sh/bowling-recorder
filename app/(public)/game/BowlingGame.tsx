@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { BottomBar } from "@/components/Flow";
 import { Icon } from "@/components/Icon";
 import { MinigameRanking } from "@/components/MinigameRanking";
-import { Segmented, primaryButton, secondaryButton } from "@/components/ui";
+import { BigNumber, primaryButton, secondaryButton, SectionTitle, Segmented, textButton, textLink } from "@/components/ui";
 import {
   BALL_R,
   BALL_START_Y,
@@ -63,9 +63,9 @@ type Saved = Partial<SaveResult> & { before?: number | null };
 type Phase = "ready" | "rolling" | "over";
 
 const BALLS = [
+  { name: "검정", light: "#6b6f78", dark: "#0b0c0f", swirl: "rgba(255, 255, 255, 0.22)" },
   { name: "파랑", light: "#5b8cff", dark: "#0c2a7a", swirl: "rgba(200, 225, 255, 0.55)" },
   { name: "빨강", light: "#ff6b6b", dark: "#7a0c18", swirl: "rgba(255, 210, 160, 0.5)" },
-  { name: "검정", light: "#6b6f78", dark: "#0b0c0f", swirl: "rgba(255, 255, 255, 0.22)" },
   { name: "보라", light: "#b07cff", dark: "#3b0f7a", swirl: "rgba(255, 190, 240, 0.5)" },
   { name: "초록", light: "#4fd18b", dark: "#0b5a33", swirl: "rgba(230, 255, 200, 0.5)" },
 ];
@@ -144,6 +144,8 @@ type Theme = {
   mask: string;
   maskLine: string;
   maskText: string;
+  /** 던지기 안내 화살표와 밀어 올린 자국 */
+  guide: string;
   logo: string;
   pin: [string, string, string];
   pinStripe: string;
@@ -155,28 +157,29 @@ type Theme = {
 
 const THEMES = {
   bright: {
-    sky: ["#e9eef4", "#c4ccd6"],
-    floor: "#c9a26b",
-    neighbor: "#e2c08b",
-    gutter: "#9aa1aa",
-    gutterInner: "#7f868f",
-    capping: "#c3c9d1",
-    cappingLine: "#f4f6f9",
-    wood: ["#dcb57d", "#ecce9c", "#f8e8c6"],
+    sky: ["#ffffff", "#ebebeb"],
+    floor: "#ebebeb",
+    neighbor: "#f4f4f4",
+    gutter: "#bdbdbd",
+    gutterInner: "#a3a3a3",
+    capping: "#d4d4d4",
+    cappingLine: "#ffffff",
+    wood: ["#e4e4e4", "#f1f1f1", "#fafafa"],
     oil: "rgba(255, 255, 255, 0.16)",
-    deck: "rgba(255, 250, 235, 0.5)",
-    boards: "rgba(110, 70, 25, 0.13)",
-    foul: "#c0392b",
-    arrows: "rgba(70, 40, 15, 0.6)",
-    pit: "#1b1d22",
-    wall: "#a7afb9",
+    deck: "rgba(255, 255, 255, 0.5)",
+    boards: "rgba(0, 0, 0, 0.06)",
+    foul: "#1b1b1b",
+    arrows: "rgba(0, 0, 0, 0.45)",
+    pit: "#1b1b1b",
+    wall: "#d4d4d4",
     mask: "#ffffff",
-    maskLine: "#0071e3",
-    maskText: "#1d1d1f",
+    maskLine: "#0a6cd0",
+    maskText: "#1b1b1b",
+    guide: "rgba(27, 27, 27, 0.75)",
     logo: "떼굴 BOWLING",
-    pin: ["#d9dce2", "#ffffff", "#c4c8cf"],
-    pinStripe: "#e0353b",
-    fallen: "#f2f3f5",
+    pin: ["#dedede", "#ffffff", "#cacaca"],
+    pinStripe: "#0a6cd0",
+    fallen: "#f4f4f4",
     shadow: "rgba(0, 0, 0, 0.18)",
     party: false,
   },
@@ -199,6 +202,7 @@ const THEMES = {
     mask: "#0a0514",
     maskLine: "#22e6ff",
     maskText: "#ff4fe0",
+    guide: "rgba(255, 255, 255, 0.75)",
     logo: "떼굴 ROCK BOWLING",
     pin: ["#d9ccff", "#ffffff", "#bba8f5"],
     pinStripe: "#ff2bd6",
@@ -367,7 +371,7 @@ function drawLane(ctx: CanvasRenderingContext2D, c: Cam, t: Theme, now: number) 
   const k = project(c, 0, far).k;
   ctx.fillStyle = t.maskText;
   glow(ctx, t, t.maskText, 14);
-  ctx.font = `700 ${Math.min(18, Math.max(7, k * 0.32))}px Inter, "Noto Sans KR", sans-serif`;
+  ctx.font = `700 ${Math.min(18, Math.max(7, k * 0.32))}px Figtree, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(t.logo, (bl.x + tr.x) / 2, (bl.y + tr.y) / 2);
@@ -586,7 +590,7 @@ function drawPinMap(ctx: CanvasRenderingContext2D, standing: Set<number>) {
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = up ? "#1d1d1f" : "rgba(255, 255, 255, 0.35)";
-      ctx.font = `700 10px Inter, sans-serif`;
+      ctx.font = `700 10px Figtree, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(String(id), x, y + 0.5);
@@ -595,12 +599,12 @@ function drawPinMap(ctx: CanvasRenderingContext2D, standing: Set<number>) {
 }
 
 /** 손가락 자국 (밀어 올린 길) */
-function drawTrail(ctx: CanvasRenderingContext2D, points: SwipePoint[]) {
+function drawTrail(ctx: CanvasRenderingContext2D, points: SwipePoint[], color: string) {
   if (points.length < 2) return;
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+  ctx.strokeStyle = color;
   ctx.lineWidth = 6;
   ctx.beginPath();
   points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
@@ -752,9 +756,9 @@ export function BowlingGame({ meName, myBest }: { meName: string | null; myBest:
       setRolls(next);
       setMessage(
         startedWith === 10 && n === 10
-          ? "스트라이크!"
+          ? "스트라이크"
           : n === startedWith && n > 0
-            ? "스페어!"
+            ? "스페어"
             : w.ball.gutter
               ? "거터…"
               : n === 0
@@ -857,14 +861,14 @@ export function BowlingGame({ meName, myBest }: { meName: string | null; myBest:
       }
       items.sort((a, b) => b.y - a.y).forEach((i) => i.draw());
 
-      if (swipe) drawTrail(ctx, swipe);
+      if (swipe) drawTrail(ctx, swipe, theme.guide);
 
       // 던지기 전: 공 위로 밀어 올리라는 표시
       if (phaseRef.current === "ready" && !swipe) {
         const p = project(cam, startXRef.current, BALL_START_Y, BALL_R);
         const r = BALL_R * p.k;
         const bob = 6 * Math.sin(now / 250);
-        ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+        ctx.fillStyle = theme.guide;
         for (const [i, alpha] of [
           [0, 0.9],
           [1, 0.55],
@@ -918,7 +922,7 @@ export function BowlingGame({ meName, myBest }: { meName: string | null; myBest:
   const choosing = phase === "ready";
 
   return (
-    <div className="flex flex-col gap-3 px-5 pt-4">
+    <div className="flex flex-col gap-4">
       <ScoreSheet frames={state.frames} current={state.over ? -1 : state.frameIndex} />
 
       <Segmented
@@ -926,12 +930,12 @@ export function BowlingGame({ meName, myBest }: { meName: string | null; myBest:
         value={themeKey}
         onSelect={(k) => saveTheme(k === "rock" ? "rock" : "bright")}
         options={[
-          { key: "bright", label: "☀️ 밝은 볼링장" },
-          { key: "rock", label: "🪩 락 볼링장" },
+          { key: "bright", label: "밝은 볼링장" },
+          { key: "rock", label: "락 볼링장" },
         ]}
       />
 
-      <div ref={wrapRef} className="relative overflow-hidden rounded-2xl bg-black">
+      <div ref={wrapRef} className="relative overflow-hidden rounded-box bg-fill">
         <canvas
           ref={canvasRef}
           className="block w-full touch-none select-none"
@@ -940,36 +944,36 @@ export function BowlingGame({ meName, myBest }: { meName: string | null; myBest:
         />
         {message && (
           <div className="pointer-events-none absolute inset-x-0 top-[34%] flex justify-center">
-            <span className="rounded-full bg-black/70 px-6 py-2.5 text-2xl font-bold text-white">{message}</span>
+            <span className="type-title rounded-control bg-accent px-5 py-1 text-white">{message}</span>
           </div>
         )}
         {lastThrow && (
-          <div className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-black/50 px-2 py-0.5 text-xs font-semibold text-white">
+          <div className="type-support-strong pointer-events-none absolute bottom-2 left-2 rounded-inner bg-accent px-2 text-white">
             {lastThrow}
           </div>
         )}
-        <div className="pointer-events-none absolute right-2 bottom-2 rounded-full bg-black/50 px-2 py-0.5 text-xs font-semibold text-white">
-          {state.over ? "게임 끝" : `${state.frameIndex + 1}프레임`}
-          {myBest !== null && ` · 내 최고 ${myBest}`}
-        </div>
       </div>
 
-      <p className="min-h-10 px-1 text-center text-[13px] leading-[1.5] text-muted">
-        {phase === "ready" &&
-          "공을 옆으로 끌어 자리를 잡고, 위로 밀어 올려 던지세요. 기울여 밀면 그 방향으로, 빠르게 밀수록 세게 가요."}
-        {phase === "rolling" && "굴러가는 중…"}
-        {phase === "over" && "수고했어요! 한 판 더 해볼까요?"}
-      </p>
-      {!meName && (
-        <p className="-mt-2 text-center text-[13px]">
-          <Link href="/home" className="font-semibold text-link">
-            이름을 고르면 게임 랭킹에 올라가요 ›
-          </Link>
+      <div className="flex flex-col gap-1 text-center">
+        <span className="type-heading">
+          {state.over ? "게임 끝" : `${state.frameIndex + 1}프레임`}
+          {myBest !== null && ` · 내 최고 ${myBest}`}
+        </span>
+        <p className="type-support min-h-10 text-muted">
+          {phase === "ready" &&
+            "공을 옆으로 끌어 자리를 잡고, 위로 밀어 올려 던지세요. 기울여 밀면 그 방향으로, 빠르게 밀수록 세게 가요."}
+          {phase === "rolling" && "굴러가는 중…"}
+          {phase === "over" && "수고했어요. 한 판 더 해볼까요?"}
         </p>
-      )}
+        {!meName && (
+          <Link href="/home" className={`${textLink} justify-center`}>
+            이름을 고르면 게임 랭킹에 올라가요
+          </Link>
+        )}
+      </div>
 
       {/* 공 고르기 (던지기 전에만) */}
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-2 gap-2">
         <Chooser
           label="공 무게"
           value={`${weight}파운드`}
@@ -1045,66 +1049,58 @@ function ResultSheet({
   const newBest = done?.score !== undefined && done.score > (done.before ?? -1);
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="game-result-title"
-        className="flex max-h-[88dvh] w-full max-w-[480px] flex-col gap-4 overflow-y-auto rounded-t-[22px] bg-background px-5 pt-5 pb-[max(env(safe-area-inset-bottom),20px)]"
+        className="flex max-h-[88dvh] w-full max-w-[480px] flex-col gap-6 overflow-y-auto rounded-t-box bg-surface px-5 pt-6 pb-[max(env(safe-area-inset-bottom),20px)]"
       >
-        <div className="flex flex-col items-center gap-1 text-center">
-          <div className="text-[13px] font-semibold text-muted">게임 끝</div>
-          <h2 id="game-result-title" className="text-5xl leading-[1.07] font-bold tracking-[-1px]">
-            {total}
-            <span className="text-[22px] font-semibold">점</span>
+        <div className="flex flex-col gap-1">
+          <span className="type-support text-muted">게임 끝</span>
+          <h2 id="game-result-title">
+            <BigNumber value={total} unit="점" />
           </h2>
-          <div className="min-h-6 text-[15px]">
-            {saved === "saving" && <span className="text-muted">랭킹에 올리는 중…</span>}
-            {done?.rank !== undefined && (
-              <span>
-                🏆 게임 랭킹 <b className="text-accent">{done.rank}위</b>
-                <span className="text-muted"> · {done.ranking?.length}명 중</span>
-              </span>
-            )}
-            {done?.error && <span className="text-muted">{done.error}</span>}
-          </div>
-          {done?.rank !== undefined &&
-            (newBest ? (
-              <span className="rounded-full bg-accent px-3 py-1 text-[13px] font-semibold text-white">
-                {meName} 최고 기록 갱신!
-              </span>
-            ) : (
-              <span className="text-[13px] text-muted">
-                {meName} 최고 {done.best}점
-              </span>
-            ))}
+          <p className="type-support min-h-5 text-muted">
+            {saved === "saving" && "랭킹에 올리는 중…"}
+            {done?.rank !== undefined &&
+              `게임 랭킹 ${done.ranking?.length}명 중 ${done.rank}위 · ${newBest ? "최고 기록 갱신" : `${meName} 최고 ${done.best}점`}`}
+            {done?.error}
+          </p>
           {done?.error && !meName && (
-            <Link href="/home" className="text-[15px] font-semibold text-link">
-              이름 고르러 가기 ›
+            <Link href="/home" className={textLink}>
+              이름 고르러 가기
             </Link>
           )}
         </div>
 
         {done?.ranking ? (
-          <MinigameRanking ranking={done.ranking} meId={done.meId ?? null} limit={5} playLink={false} />
+          <section>
+            <SectionTitle
+              note={
+                <Link href="/ranking?sort=game" className="type-support-strong text-foreground">
+                  전체 랭킹
+                </Link>
+              }
+            >
+              게임 랭킹
+            </SectionTitle>
+            <MinigameRanking ranking={done.ranking} meId={done.meId ?? null} limit={5} playLink={false} />
+          </section>
         ) : (
-          saved === "saving" && <div className="h-40 animate-pulse rounded-2xl bg-surface" aria-hidden />
+          saved === "saving" && <div className="h-40 animate-pulse rounded-control bg-fill" aria-hidden />
         )}
 
         <div className="flex flex-col gap-2">
           <button type="button" onClick={onRestart} className={primaryButton} autoFocus>
+            <Icon name="repeat" />
             새 게임
           </button>
-          <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={onClose} className={secondaryButton}>
-              점수판 보기
-            </button>
-            <Link href="/ranking?sort=game" className={secondaryButton}>
-              전체 랭킹
-            </Link>
-          </div>
+          <button type="button" onClick={onClose} className={textButton}>
+            점수판 보기
+          </button>
         </div>
       </div>
     </div>
@@ -1127,20 +1123,20 @@ function Chooser({
   onNext: () => void;
 }) {
   const arrow =
-    "flex size-11 shrink-0 items-center justify-center rounded-full text-link active:bg-fill disabled:text-muted disabled:opacity-40";
+    "flex size-11 shrink-0 items-center justify-center rounded-control active:bg-fill disabled:text-faint";
   return (
-    <div className={`flex flex-col gap-0.5 rounded-2xl bg-surface px-1.5 py-2 ${disabled ? "opacity-60" : ""}`}>
-      <div className="px-2 text-xs font-semibold text-muted">{label}</div>
-      <div className="flex items-center justify-between">
+    <div className={`flex flex-col items-center rounded-control border border-separator py-3 text-center ${disabled ? "opacity-60" : ""}`}>
+      <div className="type-support text-muted">{label}</div>
+      <div className="flex w-full items-center justify-between">
         <button type="button" onClick={onPrev} disabled={disabled} aria-label={`${label} 이전`} className={arrow}>
-          <Icon name="chevronLeft" size={20} strokeWidth={2.2} />
+          <Icon name="chevronLeft" />
         </button>
-        <span className="text-[15px] font-semibold">{value}</span>
+        <span className="type-strong whitespace-nowrap">{value}</span>
         <button type="button" onClick={onNext} disabled={disabled} aria-label={`${label} 다음`} className={arrow}>
-          <Icon name="chevronRight" size={20} strokeWidth={2.2} />
+          <Icon name="chevronRight" />
         </button>
       </div>
-      <div className="truncate px-2 text-[11px] text-muted">{note}</div>
+      <div className="text-[11px] leading-[14px] text-muted">{note}</div>
     </div>
   );
 }
@@ -1148,7 +1144,7 @@ function Chooser({
 function ScoreSheet({ frames, current }: { frames: ReturnType<typeof gameState>["frames"]; current: number }) {
   return (
     <div
-      className="grid overflow-hidden rounded-xl border border-edge bg-surface text-center"
+      className="grid overflow-hidden rounded-inner border border-separator text-center"
       style={{ gridTemplateColumns: "repeat(9, minmax(0, 1fr)) minmax(0, 1.45fr)" }}
       aria-label="점수표"
     >
@@ -1158,9 +1154,9 @@ function ScoreSheet({ frames, current }: { frames: ReturnType<typeof gameState>[
         return (
           <div
             key={i}
-            className={`flex flex-col border-r border-separator last:border-r-0 ${i === current ? "bg-accent-soft" : ""}`}
+            className={`flex flex-col border-r border-separator last:border-r-0 ${i === current ? "bg-fill" : ""}`}
           >
-            <div className="text-[10px] text-muted">{i + 1}</div>
+            <div className="pt-1 text-[11px] leading-[14px] text-muted">{i + 1}</div>
             <div className="flex h-5 justify-end">
               {Array.from({ length: slots }, (_, j) => {
                 // 1~9프레임 스트라이크는 오른쪽 칸에 X
@@ -1168,10 +1164,8 @@ function ScoreSheet({ frames, current }: { frames: ReturnType<typeof gameState>[
                 return (
                   <span
                     key={j}
-                    className={`flex items-center justify-center text-[12px] font-semibold ${
+                    className={`flex items-center justify-center font-num text-[13px] font-medium ${
                       i === 9 ? "w-1/3" : "w-1/2"
-                    } ${j > 0 || i === 9 ? "border-l border-separator" : ""} ${
-                      m === "X" || m === "/" ? "text-accent" : ""
                     }`}
                   >
                     {m}
@@ -1179,7 +1173,7 @@ function ScoreSheet({ frames, current }: { frames: ReturnType<typeof gameState>[
                 );
               })}
             </div>
-            <div className="h-6 text-[13px] leading-6 font-bold tabular-nums">{f?.total ?? ""}</div>
+            <div className="font-num h-7 text-[13px] leading-6 font-semibold tabular-nums">{f?.total ?? ""}</div>
           </div>
         );
       })}
